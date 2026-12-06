@@ -11,7 +11,7 @@ and asks the owner to decide the questions G1–G9. Every decision here is behin
 gate (scoring, data sources, user-visible behaviour).
 
 **Evidence.** Read at source on 2026-12-06 unless marked. Full log with quotes and pages:
-`docs/data/sources.md` §2.15 (research rows) and the verification log entry of that date.
+`docs/data/sources.md` §2.15 (research rows) and the verification log entry of that date; quotes and pages in `docs/domain/evidence/2026-12-06-agripv-restore/`.
 
 ---
 

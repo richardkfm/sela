@@ -13,7 +13,7 @@ modelled. This memo sets out what the evidence allows for each option and asks t
 R0–R7. Every decision is behind the `CLAUDE.md` §3 gate.
 
 **Evidence.** Read at source on 2026-12-06 unless marked. Research rows: `docs/data/sources.md`
-§2.15; verification log of that date.
+§2.15; verification log of that date; quotes and pages in `docs/domain/evidence/2026-12-06-agripv-restore/`.
 
 ---
 
