@@ -25,6 +25,30 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — plan: Agri-PV and *restore* in Brandenburg before the area grows
+
+- `docs/product/roadmap-agripv-restore.md`: the `CLAUDE.md` §2 plan for the owner's instruction
+  of 2026-12-06 to complete Agri-PV and the `restore` scenario before covering more of Germany.
+  Records the owner's decisions: Brandenburg only for now; four restoration options (peat
+  rewetting, cropland → extensive grassland, forest conversion / afforestation, floodplains and
+  waters); research an established habitat points scale (D5 stands until decided); decision memos
+  before any implementation. Nothing implemented.
+- `docs/domain/decision-memo-agripv.md` (G1–G9): DIN SPEC 91434 as the reference definition, two
+  Agri-PV variants, open Brandenburg field data (*Antragsdaten* 2026, *Feldblockkataster* 2027,
+  ALKIS *Bodenschätzung*, GLÖZ 2 Moor) shown as facts and Prüfhinweise rather than a score;
+  capacity from Fraunhofer ISE (2025); a first land-use outcome worded as the definition's
+  requirements. Options for the owner.
+- `docs/domain/decision-memo-restore.md` (R0–R7): several restore options per cell (a new ADR);
+  peat rewetting with cited time-to-effect and succession; cropland → grassland soil carbon from
+  the German inventory factor, not IPCC Tier 1; *Erstaufforstung* from inventory rates, *Waldumbau*
+  not modelled; floodplains as facts only; a habitat points scale (BKompV) only under four
+  conditions; time-to-effect as cited bands. Options for the owner.
+- `docs/data/sources.md` §2.15: research rows for every candidate source read on 2026-12-06, none
+  confirmed; verification log entry, including the LGB directory licence line (§2.10) and the full
+  IPCC citation (§2.11).
+- `docs/domain/scoring-criteria.md` §4.3: correction — a BfN crosswalk from Brandenburg biotope
+  types to BKompV Anlage 2 exists; D5 stands until the owner decides. `mvp.md` U2: pointer.
+
 ### Added — two Länder, the sector view kept, a planning tool for two audiences
 
 - **Brandenburg and Sachsen as a whole, with every Landkreis as a sector view** (ADR-0012; set by

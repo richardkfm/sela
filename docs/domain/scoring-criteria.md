@@ -271,6 +271,12 @@ Brandenburg's own guidance (HVE, 2009) uses a *verbal-argumentative* method with
 no crosswalk from Brandenburg biotope codes to BKompV values has been found. Building one would be
 sela's own invention.
 
+> **Correction, 2026-12-06:** a crosswalk exists. The BfN publishes *Übersetzungsschlüssel* from each
+> Land's biotope list to BKompV Anlage 2, Brandenburg's dated 11.08.2020 (`docs/data/sources.md`
+> §2.15). It does not by itself lift D5: the key has no licence, rests on the 2011 Brandenburg list
+> and the 2020 draft, and the BKompV value is not a habitat value alone. Options and conditions:
+> `docs/domain/decision-memo-restore.md` §4 (R5), for the owner's decision.
+
 What can be shown instead: whether the cell contains a *gesetzlich geschütztes Biotop*, an FFH
 habitat type (*Lebensraumtyp*) and its recorded conservation status, from the LfU
 *Biotopkataster*. These are facts about the land, not a score.
