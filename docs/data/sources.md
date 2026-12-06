@@ -477,6 +477,31 @@ eingelesen* until one of these passes the gate (`docs/product/roadmap-planning-t
 | **LfULG Sachsen, *Selektive Biotopkartierung*** (SBK2 1996–2002, SBK3 2006–2008, `SBK2_ohne_Bund.zip`, `SBK3_ohne_Bund.zip`) and ***Biotoptypen- und Lebensraumtypenkartierung*** (`bt_lrt.zip`, in FFH areas), `luis.sachsen.de/natur/biotopkartierung.html` | The LUIS page lists the downloads with documentation (`Dateiinfo_Biotope.pdf`, `Datenbeschreibung_MINA_Biotope.pdf`); the INSPIRE record *Lebensräume und Biotope* (Sachsen) names `dl-de/by-2-0` with the source *"Geodaten Sachsen"*; the LUIS page states the data were captured for 1:10 000–1:5 000. The open-land mapping ended in 2009; biotopes are since recorded through FFH habitat monitoring | Not fetched; attribute tables, protection codes (§ 21 SächsNatSchG i. V. m. § 30 BNatSchG) and the licence of the ZIPs themselves not read. `habitat_overlap`'s columns follow Brandenburg's BBK conventions (ADR-0010) and would need a mapping |
 | **Water balance, Sachsen** | No statewide equivalent of Brandenburg's ArcEGMO *Elementarflächen* (§2.10) was found in a first search | A source to look for: the LfULG's *Wasserhaushaltsmodell* publications; none located as a download |
 
+### 2.15 Research rows for Agri-PV and `restore`, Brandenburg (not confirmed, not fetched into the pipeline)
+
+Read on 2026-12-06 for `docs/domain/decision-memo-agripv.md` and `decision-memo-restore.md`
+(`docs/product/roadmap-agripv-restore.md`, Phase A). **None is confirmed in the manifest**; each
+waits for the owner's decision on the memos and for §7.
+
+| Candidate | Publisher, file | Licence as read | What is missing |
+|---|---|---|---|
+| *Agrarantragsdaten* 2026, anonymised (crop per *Schlag*) | MLEUV via LGB, `data.geobasis-bb.de/geofachdaten/Landwirtschaft/antrag.zip` (114 MB, 2026-10-16) | *"Nutzungsrechte: uneingeschränkt (OpenData) … © MLEUV, dl_de/by-2-0, Daten geändert"* (archive documentation §5); anonymisation stated in the release correspondence shipped in the archive | Reported, not verified data; cooperative areas doubled; only 2026 open |
+| *Digitales Feldblockkataster* 2027 | MLEUV via LGB, `…/Landwirtschaft/dfbk.zip` (94 MB, 2026-11-30) | same wording, © MLEUV | — |
+| *GLÖZ 2 Moor* Kulisse 2023–2027 | MLUK via LGB, `…/Landwirtschaft/gloez2_moor.zip` | *"uneingeschränkt (open data) … „© MLUK, dl_de/by-2-0""* | — |
+| ALKIS *Bodenschätzung* (`AX_Bodenschaetzung`, *Acker-/Grünlandzahl*) | LGB, NAS extract *ohne Eigentümer* per Landkreis, `data.geobasis-bb.de/geobasis/daten/alkis/Vektordaten/nas/` | Directory banner only: dl-de/by-2-0, *Bereitsteller GeoBasis-DE / LGB* | A dataset-specific note for the *Bodenschätzung* part; areal completeness |
+| LBGR *Landwirtschaftliches Ertragspotenzial* (*Bodenzahl* classes) | LBGR WFS `inspire.brandenburg.de/services/boertrag_wfs` | dl-de/by-2-0, *"© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg"* | 1:300 000, *"für Darstellungen in Maßstäben größer 1 : 100.000 nicht geeignet"* — not per cell |
+| BGR *SQR1000* | BGR, `services.bgr.de/arcgis/rest/services/boden/sqr1000/MapServer` | **not read** (`resource.bgr.de`, `download.bgr.de` blocked) | Licence, files |
+| LBGR erosion hazard, water (DIN 19708, 5 m) and wind (DIN 19706, 2 m) | LBGR WCS `inspire.brandenburg.de/services/so_boerosion_wcs` (GetCapabilities HTTP 200) | dl-de/by-2-0, *"© LBGR, dl-de/by-2-0, (Daten geändert)"* (geoportal records `01226dbf-…`, `3bddcde7-…`) | Potential hazard without cover factor; not fetched |
+| LfU *Moorböden mit besonderer Funktionsausprägung* (`moor_bfap`) | LfU, `…/geofachdaten/Boden/moor_bfap.zip` (49 MB, 2023-02-14) | *"Datenlizenz – Deutschland Namensnennung Version 2.0"*, *"Daten des Landesamtes für Umwelt"* | Method report (LfU 2020) not read |
+| LfU *Ausprägung ausgewählter Funktionen von Böden in der Aue* (`auenboeden`) | LfU, `…/geofachdaten/Boden/auenboeden.zip` (22 MB, 2024-03-25) | as `moor_bfap` | Covers the *Hochwasserrisikogebiete* only |
+| LfU *Festgesetzte Überschwemmungsgebiete* | LfU, `…/geofachdaten/Wasser/Hochwasser/uesg.zip` (37 MB, 2025-04-03) | *"Datenlizenz Deutschland – Namensnennung – Version 2.0"* | Only rivers already *festgesetzt* |
+| LfU *Sensible Moore* (Stand 2008) | LfU, `…/geofachdaten/Wasser/Wasserhaushalt/sensible_moore.zip` | directory banner only | Old; nutrient-poor mires only |
+| LFB *Forstgrunddaten: Waldflächen* | LFB, GML `brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml` | *"Datenlizenz Deutschland Namensnennung 2.0"*, *"Landesbetrieb Forst Brandenburg"* (geoportal record `C071BF46-…`) | Extent only, no species |
+| DLR *Tree Species 2022*, *CropTypes*, *GrassLands* (10 m) | DLR EOC geoservice | *"License: CC BY 4.0"* (product pages) | Accuracy papers not read; not fetched |
+| BfN *Übersetzungsschlüssel* BKompV Anlage 2 → Brandenburg (Stand 11.08.2020) | BfN, `bfn.de/…/BKOMP-VO/bkomp-vo.zip` | **no licence**; BfN: *"Das BfN behält sich alle Rechte vor"* | Permission or status as *amtliches Werk* (§ 5 Abs. 2 UrhG) |
+| BfN *Auenzustand* 2021 (1 km segments) | BfN | **no data licence found**; only PDF maps | Geodata and licence |
+| Citations, not datasets (like §2.11) | NIR 2026 (UBA *Climate Change* 31/2026); Thünen Report 64 (2018); IPCC 2019 Refinement Vol. 4 Ch. 2, 5, 6 (read from CGSpace mirrors); Fraunhofer ISE *Agri-PV-Leitfaden* (4. Aufl. 2025); DIN SPEC 91434:2021-05; Laub et al. 2022 (CC BY 4.0); Kreyling et al. 2021 (CC BY 4.0); BfN-Skripten 407 (reprint only with permission); BKompV and its Handreichung (2021) | — | Own copy of DIN SPEC 91434 from DIN Media; IPCC Ch. 3 and 4 |
+
 ### 2.4 OpenStreetMap via Geofabrik — basemap, settlement geometry
 
 | | |
@@ -800,6 +825,25 @@ what the public is told about real land.
 
 Entries record what was actually fetched and read, so a later session does not repeat a dead end or
 mistake an attempt for a confirmation.
+
+### 2026-12-06, Agri-PV and `restore` research (§2.15)
+
+- **Read:** the archive documentation of `antrag.zip`, `dfbk.zip`, `gloez2_moor.zip`, `moor_bfap.zip`,
+  `auenboeden.zip`, `uesg.zip`, `sensible_moore.zip`, `wrrl_2021.zip`; the LGB directory banners; the
+  Brandenburg geoportal records for the LBGR erosion and LFB forest datasets; the LBGR `boertrag_wfs` and
+  `so_boerosion_wcs` capabilities; an Uckermark ALKIS NAS extract (`AX_Bodenschaetzung` parsed). Nothing
+  was loaded into PostGIS.
+- **Side findings for existing rows:** the LGB download directory's licence line, open in §2.10, reads
+  *"Diese Daten stehen unter der Datenlizenz Deutschland Namensnennung 2.0 , Bereitsteller: GeoBasis-DE /
+  LGB."* The full IPCC citation asked for in §2.11 reads *"IPCC 2014, 2013 Supplement to the 2006 IPCC
+  Guidelines for National Greenhouse Gas Inventories: Wetlands, Hiraishi, T., Krug, T., Tanabe, K.,
+  Srivastava, N., Baasansuren, J., Fukuda, M. and Troxler, T.G. (eds). Published: IPCC, Switzerland."*,
+  ISBN 978-92-9169-139-5 (ipcc.ch full report, p. ii). Neither row is changed here.
+- **Blocked or unreadable from this environment:** `ipcc-nggip.iges.or.jp` (Cloudflare challenge; the
+  ipcc.ch full Wetlands report and CGSpace mirrors of the 2019 Refinement chapters used instead),
+  `gesetze-im-internet.de` HTML (connection reset; laws read on buzer.de — to be re-verified; the BKompV
+  PDF did download), `gdk.gdi-de.org`, `inspire-geoportal.ec.europa.eu`, `metaver.de` (429),
+  `thuenen.de`, `openagrar.de`, `resource.bgr.de`, `download.bgr.de`, `web.archive.org`.
 
 ### 2026-10-10, Brandenburg and Sachsen as a whole (ADR-0012)
 

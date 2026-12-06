@@ -1,6 +1,7 @@
 # Roadmap — Agri-PV and *restore* in Brandenburg, before the area grows
 
-**Version band:** `0.3.x` · **Status:** plan; **Phase A (research and decision memos) in progress,
+**Version band:** `0.3.x` · **Status:** plan; **Phase A done — the two decision memos
+(`docs/domain/decision-memo-agripv.md`, `decision-memo-restore.md`) await the owner's decisions;
 nothing implemented** · **Set by the project owner on 2026-12-06** · **Last updated:** 2026-12-06
 
 This document is the `CLAUDE.md` §2 plan for the owner's instruction of 2026-12-06: *"Restore and
