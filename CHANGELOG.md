@@ -25,6 +25,15 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — plan: Agri-PV and *restore* in Brandenburg before the area grows
+
+- `docs/product/roadmap-agripv-restore.md`: the `CLAUDE.md` §2 plan for the owner's instruction
+  of 2026-12-06 to complete Agri-PV and the `restore` scenario before covering more of Germany.
+  Records the owner's decisions: Brandenburg only for now; four restoration options (peat
+  rewetting, cropland → extensive grassland, forest conversion / afforestation, floodplains and
+  waters); research an established habitat points scale (D5 stands until decided); decision memos
+  before any implementation. Phase A (research) in progress; nothing implemented.
+
 ### Added — two Länder, the sector view kept, a planning tool for two audiences
 
 - **Brandenburg and Sachsen as a whole, with every Landkreis as a sector view** (ADR-0012; set by
