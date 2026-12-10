@@ -65,13 +65,11 @@ describe("pvYieldOutcomes", () => {
     }
   });
 
-  it("is not applicable in scenarios that build no new plant, and not modelled for agri-PV and wind", () => {
-    for (const scenario of ["status_quo", "preserve", "restore"] as const) {
+  it("is not applicable where no ground-mounted plant is built (agri-PV has its own method), not modelled for wind", () => {
+    for (const scenario of ["status_quo", "preserve", "restore", "develop_agripv"] as const) {
       assert.ok(pvYieldOutcomes(scenario, arable).every((o) => o.result === "not_applicable"), scenario);
     }
-    for (const scenario of ["develop_agripv", "develop_wind"] as const) {
-      assert.ok(pvYieldOutcomes(scenario, arable).every((o) => o.result === null), scenario);
-    }
+    assert.ok(pvYieldOutcomes("develop_wind", arable).every((o) => o.result === null));
   });
 
   it("keeps capacity but does not model yield where irradiation is missing — never zero", () => {

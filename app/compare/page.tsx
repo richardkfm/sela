@@ -180,6 +180,22 @@ export default async function CompareCellsPage({ searchParams }: { searchParams:
                 </td>
               ))}
             </tr>
+            <tr>
+              <th scope="row">Prüfhinweise · nur Agri-PV</th>
+              {set.units.map((u) => (
+                <td key={u.unit.id}>
+                  {u.agripvFlags.length === 0 ? (
+                    <span className="muted">keine</span>
+                  ) : (
+                    <ul style={{ margin: 0, paddingLeft: "1rem" }}>
+                      {u.agripvFlags.map((f) => (
+                        <li key={f.kind}>{f.shortDe}</li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+              ))}
+            </tr>
             {set.hasHabitatData && (
               <tr>
                 <th scope="row">

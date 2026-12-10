@@ -231,8 +231,12 @@ export function Explorer({
           <TechnologySwitch value={technology} onChange={changeTechnology} options={TECHNOLOGIES} />
           {region.kind === "real" && technology === "agripv" && (
             <p className="explorer-note muted">
-              Agri-PV wird noch mit denselben Kriterien wie Solar-PV bewertet – eigene Kriterien (Kultur, Boden)
-              haben noch keine Quelle.
+              {region.land?.agripvLandClass
+                ? "Agri-PV ist eingeordnet nach dem Feldblockkataster (Acker, Grünland, Dauerkultur) statt nach der " +
+                  "Bodenbedeckung; Schutzgebiete wie bei Solar-PV. Markiert sind auch Agri-PV-eigene Prüfhinweise " +
+                  "(Moorkulisse, Grünland in Natura 2000 oder mit FFH-Lebensraumtyp)."
+                : `Agri-PV ist hier wie Solar-PV eingeordnet: Für ${region.land?.nameDe ?? "diese Region"} ist noch ` +
+                  "kein Feldblockkataster eingelesen."}
             </p>
           )}
           {region.kind === "real" && technology === "wind" && (

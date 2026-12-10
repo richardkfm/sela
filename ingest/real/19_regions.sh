@@ -57,13 +57,14 @@ unzip -o -q "$ARCHIVE" 'vg25_ebenen/DE_VG25.gpkg' -d "$WORKDIR"
 GPKG="$WORKDIR/vg25_ebenen/DE_VG25.gpkg"
 
 # The staging names must differ from the public table: ogr2ogr -overwrite
-# matches layers by bare name and would drop public.region.
+# matches layers by bare name and would drop public.region. The append names
+# the schema: -lco SCHEMA is ignored there, and GDAL then looks in public.
 ogr2ogr -f PostgreSQL "PG:$DATABASE_URL" "$GPKG" \
   -lco SCHEMA=staging -lco GEOMETRY_NAME=geom -lco OVERWRITE=YES -overwrite -nln vg25_region \
   -nlt MULTIPOLYGON \
   -sql "SELECT geom, AGS AS ags, GEN AS name, BEZ AS bez, 'land' AS kind FROM vg25_lan WHERE AGS = '$LAND_AGS' AND GF = 9"
 ogr2ogr -f PostgreSQL "PG:$DATABASE_URL" "$GPKG" \
-  -lco SCHEMA=staging -lco GEOMETRY_NAME=geom -nln vg25_region -append -update \
+  -nln staging.vg25_region -append -update \
   -nlt MULTIPOLYGON \
   -sql "SELECT geom, AGS AS ags, GEN AS name, BEZ AS bez, 'kreis' AS kind FROM vg25_krs WHERE AGS LIKE '$LAND_AGS%' AND GF = 9"
 

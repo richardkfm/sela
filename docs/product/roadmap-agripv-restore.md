@@ -2,7 +2,7 @@
 
 **Version band:** `0.3.x` · **Status:** plan; **Phase A done; the owner decided both memos on
 2026-12-10, accepting every recommendation (`docs/domain/decision-memo-agripv.md` G1–G9,
-`decision-memo-restore.md` R0–R7). Phases B–D not started** · **Set by the project owner on
+`decision-memo-restore.md` R0–R7). Phase B implemented on 2026-12-10 (Agri-PV; the choices made in implementation are listed in `docs/domain/scoring-criteria.md` §6.3 for the owner's review). Phases C–D not started** · **Set by the project owner on
 2026-12-06** · **Last updated:** 2026-12-10
 
 This document is the `CLAUDE.md` §2 plan for the owner's instruction of 2026-12-06: *"Restore and

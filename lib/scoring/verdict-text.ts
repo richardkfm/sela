@@ -3,6 +3,7 @@
 // Advisory by construction: nothing here states a permission outcome.
 
 import { formatClcClass } from "./clc-classes";
+import { AGRIPV_FARMLAND, FARMLAND_LABEL_DE, farmlandCategory } from "./agripv-rules";
 import { LAND_COVER_TIER_LABEL_DE, landCoverTier, type LandCoverTier } from "./pv-rules";
 import type { SuitabilityVerdictLabel } from "./types";
 
@@ -88,4 +89,43 @@ export function readLandCover(code: number): LandCoverReading {
     classLabelDe: VERDICT_LABEL_DE[TIER_VERDICT[entry.tier]],
     reasonDe: entry.reasonDe,
   };
+}
+
+/**
+ * Agri-PV's land class under agripv-v1 (decision-memo-agripv.md G3), read like
+ * the land-cover class so every screen can show either: the Feldblock
+ * category of the Digitales Feldblockkataster.
+ */
+export function readFarmland(code: number): LandCoverReading {
+  const category = farmlandCategory(code);
+  const onFarmland = category !== "kein_feldblock";
+  const tier: LandCoverTier = onFarmland ? "vorgesehen" : "nicht_vorgesehen";
+  return {
+    code: Math.round(code),
+    classDe: onFarmland
+      ? `${FARMLAND_LABEL_DE[category]} laut Feldblockkataster 2027`
+      : `Feldblöcke decken weniger als die Hälfte der Zelle`,
+    tier,
+    tierDe: LAND_COVER_TIER_LABEL_DE[tier],
+    classLabelDe: VERDICT_LABEL_DE[TIER_VERDICT[tier]],
+    reasonDe: onFarmland
+      ? "Agri-PV ist für landwirtschaftlich genutzte Flächen definiert (DIN SPEC 91434)"
+      : "Agri-PV setzt landwirtschaftliche Nutzung voraus (DIN SPEC 91434); hier überwiegt Fläche außerhalb landwirtschaftlicher Feldblöcke",
+  };
+}
+
+/**
+ * The land class a technology's verdict rests on: Agri-PV's Feldblock category
+ * where the cell has one (agripvClassValues), otherwise the CLC5 land-cover class.
+ */
+export function readLandClass(
+  technology: string,
+  values: readonly { readonly criterionId: string; readonly value: number }[],
+): LandCoverReading | null {
+  if (technology === "agripv") {
+    const farmland = values.find((v) => v.criterionId === AGRIPV_FARMLAND);
+    if (farmland) return readFarmland(farmland.value);
+  }
+  const landCover = values.find((v) => v.criterionId === "pv_land_cover");
+  return landCover ? readLandCover(landCover.value) : null;
 }

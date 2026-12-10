@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PV_YIELD_METHOD_VERSION } from "../energy/pv-yield";
+import { AGRIPV_YIELD_METHOD_VERSION } from "../energy/agripv-yield";
+import { AGRIPV_LANDUSE_METHOD_VERSION } from "../land-use/agripv-din-spec";
 
 import {
   buildComparisonLines,
@@ -104,6 +106,8 @@ test("the comparison reads the illustrative version and every cited method", () 
   assert.deepEqual(comparisonMethodVersions("0.2.1-dev"), [
     "0.2.1-dev",
     PV_YIELD_METHOD_VERSION,
+    AGRIPV_YIELD_METHOD_VERSION,
+    AGRIPV_LANDUSE_METHOD_VERSION,
     PEAT_CLIMATE_METHOD_VERSION,
     WATER_METHOD_VERSION,
   ]);

@@ -5,6 +5,7 @@
 // what the single-cell screens show, and says over how many cells it was
 // formed (lib/scoring/site.ts). Printable (mvp.md F5).
 
+import { AGRIPV_FLAG_LABEL_DE, type AgripvFlagKind } from "@/lib/scoring/agripv-rules";
 import Link from "next/link";
 import { ConfidenceMark } from "@/components/ConfidenceMark";
 import { MethodNote } from "@/components/MethodNote";
@@ -107,6 +108,17 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
     }
   }
   const flagCells = set.units.filter((u) => u.flags.length > 0).length;
+
+  // Agri-PV Prüfhinweise (agripv-v1), one line per kind, with how many cells carry it.
+  const agripvByKind = new Map<AgripvFlagKind, { legalRef: string; cells: number; maxShare: number }>();
+  for (const reading of set.units) {
+    for (const flag of reading.agripvFlags) {
+      const entry = agripvByKind.get(flag.kind) ?? { legalRef: flag.legalRef, cells: 0, maxShare: 0 };
+      entry.cells += 1;
+      entry.maxShare = Math.max(entry.maxShare, flag.share);
+      agripvByKind.set(flag.kind, entry);
+    }
+  }
 
   // Mapped biotopes, one line per biotope (a biotope can touch several cells).
   const biotopes = new Map<string, { nameDe: string; protectedDe: string | null; lrtDe: string | null; gradeDe: string | null; cells: number }>();
@@ -268,6 +280,31 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
           </>
         )}
       </section>
+
+      {agripvByKind.size > 0 && (
+        <section aria-labelledby="agripv-flags-heading">
+          <h2 id="agripv-flags-heading" style={{ fontSize: "1.1rem", fontWeight: 600 }}>
+            Prüfhinweise · nur Agri-PV
+          </h2>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Bedingungen, unter denen das EEG Agri-PV als besondere Solaranlage fördert. Sie ändern die Einordnung nicht. Was
+            sie bedeuten, steht bei der einzelnen Zelle.
+          </p>
+          <ul className="flag-list">
+            {[...agripvByKind.entries()].map(([kind, f]) => (
+              <li key={kind} className="flag-note">
+                <span aria-hidden className="flag-glyph">
+                  §
+                </span>
+                <span>
+                  {AGRIPV_FLAG_LABEL_DE[kind]} – in {COUNT.format(f.cells)} Zelle{f.cells === 1 ? "" : "n"}, höchstens{" "}
+                  {formatShareDe(f.maxShare)} einer Zelle · {f.legalRef}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {set.hasHabitatData && (
         <section aria-labelledby="habitat-heading">

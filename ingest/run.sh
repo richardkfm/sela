@@ -48,7 +48,7 @@ if [ "$MODE" = "real" ]; then
   LAND_AGS=$(printf '%s' "$AGS" | cut -c1-2)
   # The Land's own sources (lib/pilot-region.ts LAENDER, docs/data/sources.md).
   case "$LAND_AGS" in
-    12) LAND_SOURCES="lfu-bb-schutzgebiete lbgr-bb-moorbodenkarte lfu-bb-biotopkataster lfu-bb-wasserhaushalt"
+    12) LAND_SOURCES="lfu-bb-schutzgebiete lbgr-bb-moorbodenkarte lfu-bb-biotopkataster lfu-bb-wasserhaushalt mleuv-bb-dfbk mleuv-bb-antragsdaten mluk-bb-gloez2-moor lgb-bb-alkis-bodenschaetzung"
         PROTECTION_SOURCE="lfu-bb-schutzgebiete" ;;
     14) LAND_SOURCES="lfulg-sn-schutzgebiete"
         PROTECTION_SOURCE="lfulg-sn-schutzgebiete" ;;
@@ -99,14 +99,17 @@ if [ "$MODE" = "real" ]; then
   "$SCRIPT_DIR/real/17_municipalities.sh"
   if [ "$LAND_AGS" = 12 ]; then
     "$SCRIPT_DIR/real/18_biotopkataster.sh"
+    "$SCRIPT_DIR/real/18b_agripv_sources.sh"
   else
     echo "biotopes: no confirmed source for Land $LAND_AGS (docs/data/sources.md §2.14) — habitat stays 'noch nicht eingelesen'"
+    echo "Agri-PV: no Feldblockkataster for Land $LAND_AGS — Agri-PV keeps the PV land-cover class (decision-memo-agripv.md)"
   fi
   "$SCRIPT_DIR/real/19_regions.sh"
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pilot_region="$PILOT_REGION" -v protection_source="$PROTECTION_SOURCE" \
     -f "$SCRIPT_DIR/real/20_sample.sql"
   if [ "$LAND_AGS" = 12 ]; then
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pilot_region="$PILOT_REGION" -f "$SCRIPT_DIR/real/20b_sample_nature.sql"
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pilot_region="$PILOT_REGION" -f "$SCRIPT_DIR/real/20c_sample_agripv.sql"
   fi
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pilot_region="$PILOT_REGION" -v method_version=real-v0 \
     -f "$SCRIPT_DIR/real/21_write_values.sql"

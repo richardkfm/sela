@@ -91,7 +91,9 @@ class follows from the protection exclusion and the land-cover tier. Migration
 2. **`suitability_verdict.protection_flag_count`.** The materialiser counts each cell's
    Prüfhinweise with `lib/scoring/protection-flags.ts`, the one place the rule lives. Vector
    tiles carry this count as `h_pv` / `h_agripv` from z12, so the map can draw a dashed contour
-   without restating the rule in SQL.
+   without restating the rule in SQL. *Amended 2026-12-10 (`agripv-v1`):* for Agri-PV the count
+   adds the Agri-PV Prüfhinweise of `lib/scoring/agripv-rules.ts` (GLÖZ-2 Moorkulisse; grassland
+   with Natura 2000 or an FFH-Lebensraumtyp) to the protection Prüfhinweise.
 3. **The map has five classes on a real region:** *ohne Einschränkung*, *eingeschränkt*, *nicht
    vorgesehen*, *ausgeschlossen*, *nicht bewertet*. The fixture keeps *geeignet*, *ungeeignet*,
    *ausgeschlossen* and *nicht bewertet* (`mapVerdictsFor`).

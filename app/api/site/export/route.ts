@@ -7,6 +7,7 @@
 // cannot cite itself does not render — a source without a notice is a 500,
 // never a file with a gap.
 
+import { AGRIPV_FARMLAND, FARMLAND_LABEL_DE, farmlandCategory } from "@/lib/scoring/agripv-rules";
 import { NextResponse } from "next/server";
 import { isCitable, renderAttribution } from "@/lib/attribution";
 import { listUnitGeometries } from "@/lib/db/queries/unit-set";
@@ -30,6 +31,11 @@ function value(reading: UnitReading, criterionId: string): number | null {
   return reading.values.get(criterionId)?.value ?? null;
 }
 
+function farmlandLabel(reading: UnitReading): string | null {
+  const code = value(reading, AGRIPV_FARMLAND);
+  return code === null ? null : FARMLAND_LABEL_DE[farmlandCategory(code)];
+}
+
 /** One cell's columns, the same for both formats. Units are in the column names so a number is never orphaned. */
 function columns(reading: UnitReading, ags: string | null) {
   return {
@@ -46,6 +52,10 @@ function columns(reading: UnitReading, ags: string | null) {
     schutzgebiet_anteil_nsg_nationalpark: value(reading, "pv_protection_status"),
     pruefhinweise_anzahl: reading.flags.length,
     pruefhinweise: reading.flags.map((f) => f.shortDe).join(" | ") || null,
+    // agripv-v1: the Feldblock category that classifies Agri-PV, and the Prüfhinweise for Agri-PV only.
+    feldblock_kategorie_agripv: farmlandLabel(reading),
+    pruefhinweise_agripv_anzahl: reading.agripvFlags.length,
+    pruefhinweise_agripv: reading.agripvFlags.map((f) => f.shortDe).join(" | ") || null,
     moorboden_anteil: value(reading, "peat_share"),
     versickerung_mm_a: value(reading, "water_percolation"),
     methode: CURRENT_METHOD_VERSION,

@@ -25,6 +25,7 @@ interface Summary {
   })[];
   landCover: LandCoverReading | null;
   flags: string[];
+  agripvFlags?: string[];
   municipality: { ags: string; name: string } | null;
   habitat: string | null;
 }
@@ -148,6 +149,20 @@ export function SelectionPanel({
           <h3 className="overline">Prüfhinweise · Schutzgebiete</h3>
           <ul className="flag-list">
             {summary.flags.map((flag) => (
+              <li key={flag} className="flag-note">
+                <span aria-hidden className="flag-glyph">§</span>
+                <span>{flag}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {summary && (summary.agripvFlags?.length ?? 0) > 0 && (
+        <>
+          <h3 className="overline">Prüfhinweise · nur Agri-PV</h3>
+          <ul className="flag-list">
+            {summary.agripvFlags?.map((flag) => (
               <li key={flag} className="flag-note">
                 <span aria-hidden className="flag-glyph">§</span>
                 <span>{flag}</span>

@@ -26,6 +26,7 @@ import { scenarioTokenCssVar, scenarioTokens } from "@/lib/design/tokens";
 import { formatCriterionValue } from "@/lib/scoring/format-value";
 import { CURRENT_METHOD_VERSION } from "@/lib/scoring/method-version";
 import { CITED_OUTCOME_METHODS } from "@/lib/scoring/nature";
+import { AGRIPV_YIELD_KAT1 } from "@/lib/scoring/energy/agripv-yield";
 import { PV_ANNUAL_YIELD } from "@/lib/scoring/energy/pv-yield";
 import {
   DIMENSION_LABEL_DE,
@@ -88,11 +89,13 @@ export default async function CompareScenariosPage({ params }: { params: Promise
 
   // The energy chart only earns its place when some scenario has energy
   // output; an empty chart would read as "no energy", which is not what
-  // "not modelled" says. One measure only — the annual yield where the cited
-  // method (pv-yield-v1) provides it, else the illustrative placeholder — and
+  // "not modelled" says. One measure only — the annual yield per hectare where
+  // a cited method provides it (pv-yield-v1 for ground-mounted PV,
+  // agripv-yield-v1 Kategorie I for Agri-PV; both MWh/ha·a), else the
+  // illustrative placeholder — and
   // a range is drawn as a range, never as its central value alone (ADR-0008 §2).
   const modelledEnergy = rows.filter((r) => r.dimension === "energy" && r.outcome.status === "modelled");
-  const citedYield = modelledEnergy.filter((r) => r.outcome.metric === PV_ANNUAL_YIELD);
+  const citedYield = modelledEnergy.filter((r) => r.outcome.metric === PV_ANNUAL_YIELD || r.outcome.metric === AGRIPV_YIELD_KAT1);
   const energyRows = citedYield.length > 0 ? citedYield : modelledEnergy.filter((r) => r.outcome.metric === "energy");
   const energyByScenario = new Map(energyRows.map((r) => [r.scenario, r.outcome.value ?? 0]));
   const energyRangeByScenario = new Map(
@@ -291,7 +294,7 @@ function CitedMethodsNote({ othersNotModelled }: { othersNotModelled: boolean })
         background: "var(--surface-1)",
       }}
     >
-      Energie-, Klima- und Wasserwerte folgen zitierten Methoden (siehe{" "}
+      Energie-, Klima-, Wasser- und Flächennutzungswerte folgen zitierten Methoden (siehe{" "}
       <Link href="/method#ergebnis-methoden">Methode</Link>)
       {othersNotModelled ? "; die übrigen Dimensionen sind noch nicht modelliert." : "."} sela ersetzt keine
       Planungsentscheidung.

@@ -38,6 +38,9 @@ import { listSpatialUnitIds } from "../lib/db/queries/spatial-units";
 import { listCriterionValuesForUnits } from "../lib/db/queries/unit-set";
 import { replaceVerdictsForPilotRegion } from "../lib/db/queries/verdicts";
 import { listProtectionOverlapsForPilotRegion } from "../lib/db/queries/protection";
+import { listAgripvFactsForUnits, listLrtHabitatsForPilotRegion } from "../lib/db/queries/agripv";
+import { agripvClassValues, agripvFlags, type AgripvCellFact } from "../lib/scoring/agripv-rules";
+import type { HabitatOverlap } from "../lib/scoring/habitat";
 import { protectionFlags, type ProtectionOverlap } from "../lib/scoring/protection-flags";
 import { CURRENT_METHOD_VERSION } from "../lib/scoring/method-version";
 import { CITED_OUTCOME_METHODS, methodOutcomeRows, type OutcomeRowWithInputs } from "../lib/scoring/nature";
@@ -151,10 +154,25 @@ async function main() {
     list.push(overlap);
     overlapsByUnit.set(overlap.spatialUnitId, list);
   }
-  const flagCount = (values: readonly CriterionValue[]): number | null => {
+  // Agri-PV adds its own Prüfhinweise (agripv-v1, lib/scoring/agripv-rules.ts),
+  // read from the cell's Agri-PV facts and its habitat types.
+  const lrtByUnit = new Map<string, HabitatOverlap[]>();
+  for (const habitat of await listLrtHabitatsForPilotRegion(pilotRegion)) {
+    const list = lrtByUnit.get(habitat.spatialUnitId) ?? [];
+    list.push(habitat);
+    lrtByUnit.set(habitat.spatialUnitId, list);
+  }
+  const flagCount = (
+    technology: Technology,
+    values: readonly CriterionValue[],
+    fact: AgripvCellFact | undefined,
+  ): number | null => {
     const strict = values.find((v) => v.criterionId === "pv_protection_status");
     if (!strict) return null;
-    return protectionFlags(overlapsByUnit.get(strict.spatialUnitId) ?? [], strict.value).length;
+    const overlaps = overlapsByUnit.get(strict.spatialUnitId) ?? [];
+    const pv = protectionFlags(overlaps, strict.value).length;
+    if (technology !== "agripv") return pv;
+    return pv + agripvFlags(fact ?? null, overlaps, lrtByUnit.get(strict.spatialUnitId) ?? []).length;
   };
 
   let skippedVerdicts = 0;
@@ -164,6 +182,7 @@ async function main() {
   async function* verdicts(): AsyncGenerator<SuitabilityVerdict> {
     for (const chunk of chunks(unitIds, CHUNK_UNITS)) {
       const valuesByUnit = groupByUnit(await listCriterionValuesForUnits(chunk, criterionIds));
+      const factByUnit = new Map((await listAgripvFactsForUnits(chunk)).map((f) => [f.spatialUnitId, f]));
       for (const spatialUnitId of chunk) {
         const values = valuesByUnit.get(spatialUnitId) ?? [];
 
@@ -172,14 +191,17 @@ async function main() {
             const verdict = computeSuitability({
               spatialUnitId,
               technology,
-              values,
+              // Agri-PV is classified on the Feldblock category where there is one (G3).
+              values: technology === "agripv" ? agripvClassValues(values) : values,
               definitions,
               normalize: illustrativeNormalize,
               suitabilityThreshold: ILLUSTRATIVE_SUITABILITY_THRESHOLD,
               methodVersion: CURRENT_METHOD_VERSION,
               limitingReference: limitingReference?.get(technology),
             });
-            yield technology === "wind" ? verdict : { ...verdict, protectionFlagCount: flagCount(values) };
+            yield technology === "wind"
+              ? verdict
+              : { ...verdict, protectionFlagCount: flagCount(technology, values, factByUnit.get(spatialUnitId)) };
           } catch (err) {
             if (err instanceof SelaScoringError) {
               // No scoreable criterion values for this unit/technology yet —
@@ -215,6 +237,7 @@ async function main() {
 
   const verdictCount = await replaceVerdictsForPilotRegion(pilotRegion, CURRENT_METHOD_VERSION, verdicts());
   overlapsByUnit.clear();
+  lrtByUnit.clear();
   if (outcomes === "methods") {
     await materializeCitedMethods(pilotRegion, unitIds);
   }
