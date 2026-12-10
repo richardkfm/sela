@@ -25,6 +25,14 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Decided — Agri-PV and `restore` memos (2026-12-10)
+
+- The owner accepted every recommendation of `docs/domain/decision-memo-agripv.md` (G1–G9) and
+  `docs/domain/decision-memo-restore.md` (R0–R7), with R2 = the German inventory factor for soil
+  carbon and R5 = habitat as categories plus target-biotope text (D5 stands). Recorded in both
+  memos and as O5 in `docs/product/roadmap-agripv-restore.md`. Nothing implemented yet; G9's
+  verifications remain conditions for Phase B.
+
 ### Added — plan: Agri-PV and *restore* in Brandenburg before the area grows
 
 - `docs/product/roadmap-agripv-restore.md`: the `CLAUDE.md` §2 plan for the owner's instruction

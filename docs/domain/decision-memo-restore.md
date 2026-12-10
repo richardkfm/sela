@@ -1,9 +1,11 @@
 # Decision memo — `restore` in Brandenburg: four options, a habitat scale, time-to-effect
 
-**Version band:** `0.3.x` · **Status:** **options for the owner; nothing implemented.** Phase A of
+**Version band:** `0.3.x` · **Status:** **decided by the owner on 2026-12-10 — every
+recommendation R0–R7 accepted as written (R2: the German inventory factor; R5: option a, categories
+plus target text); not yet implemented** · Phase A of
 `docs/product/roadmap-agripv-restore.md` (owner's decisions O1–O4 of 2026-12-06: Brandenburg only;
 four options — peat rewetting, cropland → extensive grassland, forest, floodplains and waters;
-research a habitat points scale; memos first) · **Last updated:** 2026-12-06
+research a habitat points scale; memos first) · **Last updated:** 2026-12-10
 
 `mvp.md` §5 asks `restore` for *"realistic restoration options for this land type, with the outcome
 uplift each would deliver and an indicative time-to-effect"*. Today it holds one option on one
@@ -25,6 +27,13 @@ list to the *Biotopwertliste* of BKompV Anlage 2, among them *"Übersetzungsschl
 Biotoptypen und -werte der BKompV (Anlage 2) in die Landesbiotoptypenliste Brandenburg, Stand:
 11.08.2020"* (`bfn.de/…/BKOMP-VO/bkomp-vo.zip`; 588 rows, 437 with a value). What that does and does
 not settle is in R5.
+
+> **Decided 2026-12-10.** The owner accepted every recommendation in this memo, asked through the
+> `CLAUDE.md` §3 gate in the session: R0 b) an option key on the outcome row, behind a new ADR;
+> R1; R2 the German inventory factor (IPCC Tier 1 not used); R3; R4; R5 a) categories, target
+> biotope as cited text and development-time band — **D5 stands**, BKompV points only once the four
+> conditions of §4 are met and the owner decides again; R6; R7. The questions for third parties (§7)
+> are the owner's to send.
 
 ## 2. The question underneath every option — R0, several options per cell
 

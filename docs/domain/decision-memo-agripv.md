@@ -1,8 +1,9 @@
 # Decision memo — Agri-PV in Brandenburg: definition, criteria, outcomes
 
-**Version band:** `0.3.x` · **Status:** **options for the owner; nothing implemented.** Phase A of
-`docs/product/roadmap-agripv-restore.md` (owner's decisions O1–O4 of 2026-12-06: Brandenburg only,
-memos first) · **Last updated:** 2026-12-06
+**Version band:** `0.3.x` · **Status:** **decided by the owner on 2026-12-10 — every
+recommendation G1–G9 accepted as written; not yet implemented** (Phase B of
+`docs/product/roadmap-agripv-restore.md`; owner's decisions O1–O4 of 2026-12-06: Brandenburg only,
+memos first) · **Last updated:** 2026-12-10
 
 Today Agri-PV has no criterion of its own: its class is the ground-mounted PV class
 (`scoring-criteria.md` §2, §6: *"Agri-PV equals PV"*) and its energy outcome is *noch nicht
@@ -74,6 +75,11 @@ sunflower (2.5 %) are not among the nine types** and would stay *nicht klassifiz
 ---
 
 ## 2. Decisions for the owner
+
+> **Decided 2026-12-10.** The owner accepted the recommendation of every row below (G1–G9),
+> asked through the `CLAUDE.md` §3 gate in the session. The *Recommendation* column is therefore the
+> decision. The verifications G9 names (own DIN SPEC copy, laws at gesetze-im-internet.de, ALKIS
+> licence note and completeness) remain conditions for implementation, not done.
 
 Each row gives the options, the recommendation and why. "Fact" means shown on the parcel page and
 in exports with its source, without changing a class; "class" means it changes the Agri-PV class.
