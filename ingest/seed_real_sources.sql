@@ -74,7 +74,7 @@ INSERT INTO source (
     DATE '2026-09-23',
     'dl-de/by-2-0',
     true,
-    'https://daten.gdz.bkg.bund.de/produkte/dgm/dgm200/aktuell/dgm200.utm32s.geotiff.zip',
+    'https://daten.gdz.bkg.bund.de/produkte/dgm/dgm200/2020/dgm200.utm32s.geotiff.zip',
     -- From dgm200.pdf §"Nutzungsbestimmungen und Quellenvermerk" inside the
     -- archive (Stand 17.03.2021), which names dl-de/by-2-0 — the archive also
     -- ships an older geonutzv.pdf (2017); the dated documentation governs.
@@ -151,8 +151,8 @@ INSERT INTO source (
     'lfu-bb-biotopkataster',
     'Kartierung von Biotopen, gesetzlich geschützten Biotopen (§ 30 BNatSchG i. V. m. § 18 BbgNatSchAG) und FFH-Lebensraumtypen im Land Brandenburg (Biotopkataster, BBK)',
     'Landesamt für Umwelt Brandenburg (LfU); Bereitstellung: LGB',
-    'BBK-Gesamtdatenbestand, Stand 20.04.2026 (Dokumentversion 1.0); Einsatzmaßstab 1:10 000 – 1:50 000',
-    DATE '2026-09-28',
+    'BBK-Gesamtdatenbestand, Stand 16.09.2026 (doku_bbk_20260916); Einsatzmaßstab 1:10 000 – 1:50 000',
+    DATE '2026-12-10',
     'dl-de/by-2-0',
     true,
     'https://data.geobasis-bb.de/geofachdaten/Natur_und_Landschaft/Biotope_und_Lebensraumtypen/biotope_lrt.zip',
@@ -163,6 +163,67 @@ INSERT INTO source (
     -- the documentation's example does, under the licence the metadata states,
     -- until LfU answers which one governs.
     '© Landesamt für Umwelt Brandenburg <Jahr>, Biotopkataster Brandenburg, https://lfu.brandenburg.de, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  -- Phase B (docs/domain/decision-memo-agripv.md, decided 2026-12-10). The
+  -- three agricultural datasets ask for the same form "© <Ministerium>,
+  -- dl_de/by-2-0, Daten geändert" (their documentation §5); sela changes them
+  -- (cut to cells, aggregated). The notice below leaves the change out because
+  -- change_notice_required makes every screen append "(Daten verändert)", as
+  -- for the other sources; written twice it read as a mistake.
+  (
+    'mleuv-bb-dfbk',
+    'Digitales Feldblockkataster des Landes Brandenburg (DFBK) — Feldblöcke (landwirtschaftliche Referenzparzellen)',
+    'Ministerium für Land- und Ernährungswirtschaft, Umwelt und Verbraucherschutz Brandenburg (MLEUV); Bereitstellung: LGB',
+    'Fachliche Gültigkeit 2027, Pflegestand 07.12.2026; GIS-Auflösung 2,4 m',
+    DATE '2026-12-10',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/dfbk.zip',
+    '© MLEUV, dl-de/by-2-0 (Digitales Feldblockkataster Brandenburg 2027)',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'mleuv-bb-antragsdaten',
+    'Anonymisierte GIS-InVeKoS-Antragsdaten „gemeldet“ des Landes Brandenburg (Agrarantrag)',
+    'Ministerium für Land- und Ernährungswirtschaft, Umwelt und Verbraucherschutz Brandenburg (MLEUV); Bereitstellung: LGB',
+    'Antragsjahr 2026, Pflegestand 07.10.2026; vom Antragsteller gemeldet, nicht verwaltungsseitig festgestellt',
+    DATE '2026-12-10',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/antrag.zip',
+    '© MLEUV, dl-de/by-2-0 (Agrarantragsdaten Brandenburg 2026, anonymisiert)',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'mluk-bb-gloez2-moor',
+    'Förderkulisse GLÖZ 2 Moor (Gebietskulisse nach § 11 GAP-Konditionalitäten-Verordnung) des Landes Brandenburg',
+    'Ministerium für Landwirtschaft, Umwelt und Klimaschutz Brandenburg (MLUK, heute MLEUV); Grundlage: LBGR; Bereitstellung: LGB',
+    'Stand 01.09.2022, Förderperiode 2023–2027; Erfassungsmaßstab 1:5 000 – 1:25 000',
+    DATE '2026-12-10',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/gloez2_moor.zip',
+    '© MLUK, dl-de/by-2-0 (Förderkulisse GLÖZ 2 Moor Brandenburg)',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'lgb-bb-alkis-bodenschaetzung',
+    'Amtliches Liegenschaftskatasterinformationssystem (ALKIS), Flächen der Bodenschätzung (AX_Bodenschaetzung), Bestandsdatenauszug ohne Eigentümer',
+    'Landesvermessung und Geobasisinformation Brandenburg (LGB)',
+    'Stichtag 01.10.2026 (vierteljährlich), NAS je Landkreis',
+    DATE '2026-12-10',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geobasis/daten/alkis/Vektordaten/nas/',
+    -- LGB AGNB Nr. 6.1 gives the notice; Nr. 2.4 asks that a derived
+    -- presentation say it is no official extract — the interface says so
+    -- wherever the Ackerzahl is shown (lib/scoring/agripv-rules.ts).
+    '© GeoBasis-DE/LGB <Jahr>, dl-de/by-2-0 (ALKIS, Bodenschätzung) — kein amtlicher Nachweis aus dem Liegenschaftskataster',
     'https://www.govdata.de/dl-de/by-2-0',
     true
   )

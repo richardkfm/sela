@@ -18,8 +18,14 @@
 -- (Step 1 rules under an illustrative score) are recorded in
 -- docs/domain/scoring-criteria.md §6.
 --
--- pv_* criteria apply to agrivoltaics too (catalogue §2), so without an
--- agri-PV-specific criterion the two coincide — stated in the interface.
+-- pv_* criteria apply to agrivoltaics too (catalogue §2). AGRI-PV, agripv-v1
+-- (decision memo docs/domain/decision-memo-agripv.md G2/G3, decided by the
+-- owner on 2026-12-10): where the Land publishes a Feldblockkataster
+-- (Brandenburg), Agri-PV's land class is the Feldblock category
+-- (agripv_farmland) instead of the CLC5 tier; protection exclusion, slope and
+-- irradiation stay those of PV. Where there is no Feldblockkataster (Sachsen),
+-- Agri-PV keeps the PV class — stated in the interface. One rule decides which
+-- land class counts (lib/scoring/agripv-rules.ts).
 -- Wind gets only its protection-area exclusion: wind resource has no
 -- identified source yet, so wind is never scored, only ever excluded.
 
@@ -33,6 +39,9 @@ VALUES
    'bkg-dgm200', 'lower_better', 0, false, false, ARRAY['pv', 'agripv'], '°', 'real-pv-v1'),
   ('pv_protection_status', 'Protected-area exclusion (nature reserve, national park)', 'Schutzgebietsausschluss (Naturschutzgebiet, Nationalpark)',
    'lfu-bb-schutzgebiete', 'lower_better', 1.0, true, false, ARRAY['pv', 'agripv'], 'Flächenanteil', 'real-pv-v1'),
+  ('agripv_farmland', 'Farmland category of the Feldblock (DFBK), where Feldblöcke cover at least half the cell',
+   'Landwirtschaftliche Kategorie des Feldblocks (Feldblockkataster), wo Feldblöcke mindestens die Hälfte der Zelle decken',
+   'mleuv-bb-dfbk', 'non_monotonic', 0, false, true, ARRAY['agripv'], 'DFBK-Kategorie', 'agripv-v1'),
   ('wind_protection_status', 'Protected-area exclusion (nature reserve, national park)', 'Schutzgebietsausschluss (Naturschutzgebiet, Nationalpark)',
    'lfu-bb-schutzgebiete', 'lower_better', 1.0, true, false, ARRAY['wind'], 'Flächenanteil', 'real-exclusion-v1')
 ON CONFLICT (id) DO UPDATE SET

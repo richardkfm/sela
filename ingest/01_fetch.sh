@@ -128,12 +128,19 @@ case "$KIND" in
     fi
     ;;
   multi-file)
-    # Several pinned files from one directory (the LfULG Sachsen downloads):
-    # each is fetched and checked against its byte count like a single file.
+    # Several pinned files from one directory (the LfULG Sachsen downloads, the
+    # ALKIS archives per Landkreis): each is fetched and checked against its
+    # byte count like a single file. A file that carries an `ags` belongs to
+    # one Landkreis; for a Kreis region (REGION ends in a five-digit key) only
+    # that Kreis' file is fetched, for a Land region all of them.
     BASE=$(q '.sources[$id].fetch.baseUrl')
-    q '.sources[$id].fetch.files[] | "\(.filename) \(.pinnedBytes // "")"' > "$OUT_DIR/.files.tmp"
-    while read -r name pinned; do
+    REGION_AGS="${REGION:-}"; REGION_AGS="${REGION_AGS##*-}"
+    case "$REGION_AGS" in [0-9][0-9][0-9][0-9][0-9]) ;; *) REGION_AGS="" ;; esac
+    q '.sources[$id].fetch.files[] | "\(.filename) \(.pinnedBytes // "-") \(.ags // "-")"' > "$OUT_DIR/.files.tmp"
+    while read -r name pinned ags; do
       [ -n "$name" ] || continue
+      [ "$pinned" = "-" ] && pinned=""
+      if [ -n "$REGION_AGS" ] && [ "$ags" != "-" ] && [ "$ags" != "$REGION_AGS" ]; then continue; fi
       fetch_one "$BASE$name" "$OUT_DIR/$name" "$pinned"
     done < "$OUT_DIR/.files.tmp"
     rm -f "$OUT_DIR/.files.tmp"

@@ -1,8 +1,9 @@
 # Roadmap — Agri-PV and *restore* in Brandenburg, before the area grows
 
-**Version band:** `0.3.x` · **Status:** plan; **Phase A done — the two decision memos
-(`docs/domain/decision-memo-agripv.md`, `decision-memo-restore.md`) await the owner's decisions;
-nothing implemented** · **Set by the project owner on 2026-12-06** · **Last updated:** 2026-12-06
+**Version band:** `0.3.x` · **Status:** plan; **Phase A done; the owner decided both memos on
+2026-12-10, accepting every recommendation (`docs/domain/decision-memo-agripv.md` G1–G9,
+`decision-memo-restore.md` R0–R7). Phase B implemented on 2026-12-10 (Agri-PV; the choices made in implementation are listed in `docs/domain/scoring-criteria.md` §6.3 for the owner's review). Phases C–D not started** · **Set by the project owner on
+2026-12-06** · **Last updated:** 2026-12-10
 
 This document is the `CLAUDE.md` §2 plan for the owner's instruction of 2026-12-06: *"Restore and
 agri pv … before we increase the area."* It follows `docs/product/roadmap-planning-tool.md` (the
@@ -33,6 +34,7 @@ sela covers more of Germany:
 | O2 | Which restoration options | **All four:** peat rewetting (extend the existing method), cropland → extensive grassland, forest conversion / afforestation (*Waldumbau*, *Erstaufforstung*), floodplains and waters (*Auen-* und *Gewässerrenaturierung*) |
 | O3 | Habitat gain | **Research an established points scale** (e.g. the federal *Biotopwertliste*, BKompV Anlage 2) in a decision memo; the owner decides afterwards. D5 stands until then |
 | O4 | How to proceed | **Memos first.** Phase A is documents only; nothing is implemented before the owner decides on the memos |
+| O5 | *(2026-12-10)* The memos | **Every recommendation accepted** — Agri-PV G1–G9; restore R0–R7 with R2 = German inventory factor and R5 = categories plus target text (D5 stands) |
 
 **Where the restatement differs from the words.** The instruction said "the two counties". The
 owner confirmed Brandenburg as a whole (O1), not two Landkreise. "Restore" in the instruction is

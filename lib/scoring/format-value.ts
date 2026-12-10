@@ -4,6 +4,7 @@
 // is shown to the kWh, a 200 m slope to a tenth of a degree, a land-cover
 // class by its documented name, a share as whole percent.
 
+import { AGRIPV_FARMLAND, FARMLAND_LABEL_DE, farmlandCategory } from "./agripv-rules";
 import { formatClcClass } from "./clc-classes";
 
 const INTEGER = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 0 });
@@ -12,6 +13,8 @@ const TWO_DECIMALS = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, 
 
 export function formatCriterionValue(criterionId: string, value: number, unit: string | null): string {
   if (criterionId === "pv_land_cover") return formatClcClass(Math.round(value));
+  // agripv-v1: the dominant Feldblock category, written like the CLC5 class ("2 · Dauergrünland").
+  if (criterionId === AGRIPV_FARMLAND) return `${Math.round(value)} · ${FARMLAND_LABEL_DE[farmlandCategory(value)]}`;
   switch (unit) {
     case "Flächenanteil":
       return `${INTEGER.format(value * 100)} % der Fläche`;

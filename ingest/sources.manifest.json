@@ -67,10 +67,10 @@
       "licence": "dl-de/by-2-0",
       "fetch": {
         "kind": "single-file",
-        "url": "https://daten.gdz.bkg.bund.de/produkte/dgm/dgm200/aktuell/dgm200.utm32s.geotiff.zip",
+        "url": "https://daten.gdz.bkg.bund.de/produkte/dgm/dgm200/2020/dgm200.utm32s.geotiff.zip",
         "filename": "dgm200.utm32s.geotiff.zip",
         "pinnedBytes": 38135308,
-        "$comment": "Confirmed 2026-09-23 by the project owner's decision to ingest slope from DGM200 (docs/data/sources.md §2.7). Pinned by the publisher's own md5 (dgm200.utm32s.geotiff.zip.md5), not Last-Modified: the host answers with two different Last-Modified values for the same bytes. 200 m grid, coarser than one 100 m hex cell, so pv_slope carries confidence 'low'.",
+        "$comment": "Confirmed 2026-09-23 by the project owner's decision to ingest slope from DGM200 (docs/data/sources.md §2.7). Pinned by the publisher's own md5 (dgm200.utm32s.geotiff.zip.md5), not Last-Modified: the host answers with two different Last-Modified values for the same bytes. 200 m grid, coarser than one 100 m hex cell, so pv_slope carries confidence 'low'. 2026-12-10: BKG published a new edition (dgm200.utm32s.tiff.zip, 05-Nov-2026) under aktuell/ and removed the pinned file there; the pinned file is unchanged under 2020/ (same publisher md5, same byte count), so the URL now points there. Moving to the 2026 edition is a data change for the owner (docs/data/sources.md §2.7).",
         "publisherMd5": "67521dd25099b24f3db6cef65ee79ea7"
       }
     },
@@ -139,9 +139,9 @@
         "kind": "single-file",
         "url": "https://data.geobasis-bb.de/geofachdaten/Natur_und_Landschaft/Biotope_und_Lebensraumtypen/biotope_lrt.zip",
         "filename": "biotope_lrt.zip",
-        "pinnedBytes": 181214958,
-        "pinnedLastModified": "Fri, 12 Jun 2026 05:53:54 GMT",
-        "$comment": "Roadmap Step 4, docs/domain/decision-memo-habitat.md. Pinned from a HEAD request on 2026-09-28. Licence: the WFS capabilities and the MetaVer records state dl-de/by-2-0 ('© Landesamt für Umwelt Brandenburg'); the archive's own dok/doku_bbk_20260420.pdf states CC BY 4.0 with the attribution 'Landesamt für Umwelt Brandenburg'. Both allow public, changed use with attribution; the notice sela shows satisfies both, and the question is put to LfU (sources.md §2.12). The INSPIRE Art. 13(1)(e) note sits on the service records only and reads 'Rechte des geistigen Eigentums'; the dataset record carries no access restriction and the documentation says 'Zugriffsbeschränkung keine'. Shapefiles bbk_fl/bbk_li/bbk_pu, EPSG:25833, statewide."
+        "pinnedBytes": 171162219,
+        "pinnedLastModified": "Tue, 20 Oct 2026 07:24:50 GMT",
+        "$comment": "Roadmap Step 4, docs/domain/decision-memo-habitat.md. Pinned from a HEAD request on 2026-09-28. Licence: the WFS capabilities and the MetaVer records state dl-de/by-2-0 ('© Landesamt für Umwelt Brandenburg'); the archive's own dok/doku_bbk_20260420.pdf states CC BY 4.0 with the attribution 'Landesamt für Umwelt Brandenburg'. Both allow public, changed use with attribution; the notice sela shows satisfies both, and the question is put to LfU (sources.md §2.12). The INSPIRE Art. 13(1)(e) note sits on the service records only and reads 'Rechte des geistigen Eigentums'; the dataset record carries no access restriction and the documentation says 'Zugriffsbeschränkung keine'. Shapefiles bbk_fl/bbk_li/bbk_pu, EPSG:25833, statewide. Re-pinned 2026-12-10 to the edition of 2026-10-20 (171 162 219 bytes, sha256 783b711a1e24b72adbdec1cf713731a97b591ad05ac1d97c2a7662d11b039e07; bbk_fl 319 016 features, dok/doku_bbk_20260916.pdf): the eleven fields sela selects are unchanged and the documentation still states CC BY 4.0 with the attribution 'Landesamt für Umwelt Brandenburg' (sources.md §2.12)."
       }
     },
     "lfulg-sn-schutzgebiete": {
@@ -178,6 +178,147 @@
           }
         ],
         "$comment": "Confirmed 2026-10-10 under the owner's instruction to add Sachsen (docs/product/roadmap-planning-tool.md A6), pending confirmation in review. Licence read at source from the GDI-DE catalogue record of the LfULG service that serves the same data (9490f0e1-331d-4dd7-81b4-398f07fb64ab, dateStamp 2026-06-01): dl-de/by-2-0, 'Quelle: Sächsisches Landesamt für Umwelt, Landwirtschaft und Geologie', 'Es gelten keine Zugriffsbeschränkungen'. Each archive's own note says 'Nutzungsanmerkung: öffentlich zugänglich' and asks for the publisher to be cited on publication; the download page itself names no licence (docs/data/sources.md §2.13). Shapefiles, EPSG:25833; NSG/NLP/LSG/BR Stand 01.01.2026, FFH Stand 06/2025 (Grundschutzverordnungen 2011), SPA Meldestand 10/2006 (updated 12/2009). Pinned by byte count from the files fetched 2026-10-10; LUIS sends no Last-Modified."
+      }
+    },
+    "mleuv-bb-dfbk": {
+      "status": "confirmed",
+      "docRow": "MLEUV Brandenburg Digitales Feldblockkataster (DFBK) 2027",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "single-file",
+        "url": "https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/dfbk.zip",
+        "filename": "dfbk.zip",
+        "pinnedBytes": 98253362,
+        "pinnedLastModified": "Wed, 09 Dec 2026 08:06:24 GMT",
+        "$comment": "Phase B, docs/domain/decision-memo-agripv.md G3/G9, confirmed under the owner's decision of 2026-12-10. Licence read in the archive's own dok/Doku_DFBK_aktuell.html (Stand 08.12.2026) §5: 'Nutzungsrechte: uneingeschränkt (OpenData) … Bei veränderten Daten: © MLEUV, dl_de/by-2-0, Daten geändert'. Shapefiles DFBK_FB/LE/NBF, EPSG:25833, 90 316 Feldblöcke, fachliche Gültigkeit 2027, updated 'mehrmals jährlich' — the pin will break when it is updated, by design. Pinned from a HEAD request on 2026-12-10."
+      }
+    },
+    "mleuv-bb-antragsdaten": {
+      "status": "confirmed",
+      "docRow": "MLEUV Brandenburg Agrarantragsdaten 2026 (anonymisiert, gemeldet)",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "single-file",
+        "url": "https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/antrag.zip",
+        "filename": "antrag.zip",
+        "pinnedBytes": 119713313,
+        "pinnedLastModified": "Fri, 16 Oct 2026 07:25:57 GMT",
+        "$comment": "Phase B, decision-memo-agripv.md G4/G9, confirmed under the owner's decision of 2026-12-10. Licence read in dok/20261007_Doku_Antrag2026gem_anonymisiert..pdf §5 (Stand 12.10.2026): 'uneingeschränkt (OpenData) … © MLEUV, dl_de/by-2-0, Daten geändert'. Anonymised per the publisher's release correspondence in the archive. Reported (gemeldet), not verified; cooperatives report land twice (same doc §6). antrag_land_gem.shp, 288 708 Teilflächen, EPSG:25833. Pinned from a HEAD request on 2026-12-10."
+      }
+    },
+    "mluk-bb-gloez2-moor": {
+      "status": "confirmed",
+      "docRow": "MLUK Brandenburg Förderkulisse GLÖZ 2 Moor",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "single-file",
+        "url": "https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/gloez2_moor.zip",
+        "filename": "gloez2_moor.zip",
+        "pinnedBytes": 12826660,
+        "pinnedLastModified": "Wed, 15 Feb 2023 08:21:28 GMT",
+        "$comment": "Phase B, decision-memo-agripv.md G2/G9, confirmed under the owner's decision of 2026-12-10. Licence read in the archive's 20230101_DBS_Gloez2-Förderkulisse.pdf §5 (Stand 15.11.2022): 'uneingeschränkt (open data) … Bei veränderten Daten: „© MLUK, dl_de/by-2-0, Daten geändert“'. Same document §3 names the GAPKondV '(§ 11 Gebietskulisse)', the Kulisse EEG § 3 Nr. 34a points to. gloez2_moo_fk.shp, 18 463 polygons, EPSG:25833. Pinned from a HEAD request on 2026-12-10."
+      }
+    },
+    "lgb-bb-alkis-bodenschaetzung": {
+      "status": "confirmed",
+      "docRow": "LGB Brandenburg ALKIS Bodenschätzung (NAS, Bestandsdatenauszug ohne Eigentümer)",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "multi-file",
+        "baseUrl": "https://data.geobasis-bb.de/geobasis/daten/alkis/Vektordaten/nas/",
+        "files": [
+          {
+            "filename": "alkis_bar.zip",
+            "ags": "12060",
+            "pinnedBytes": 216371705
+          },
+          {
+            "filename": "alkis_brb.zip",
+            "ags": "12051",
+            "pinnedBytes": 55453918
+          },
+          {
+            "filename": "alkis_cb.zip",
+            "ags": "12052",
+            "pinnedBytes": 62041783
+          },
+          {
+            "filename": "alkis_ee.zip",
+            "ags": "12062",
+            "pinnedBytes": 247282191
+          },
+          {
+            "filename": "alkis_ff.zip",
+            "ags": "12053",
+            "pinnedBytes": 45695556
+          },
+          {
+            "filename": "alkis_hvl.zip",
+            "ags": "12063",
+            "pinnedBytes": 209734490
+          },
+          {
+            "filename": "alkis_lds.zip",
+            "ags": "12061",
+            "pinnedBytes": 334572702
+          },
+          {
+            "filename": "alkis_los.zip",
+            "ags": "12067",
+            "pinnedBytes": 260666486
+          },
+          {
+            "filename": "alkis_mol.zip",
+            "ags": "12064",
+            "pinnedBytes": 284056152
+          },
+          {
+            "filename": "alkis_ohv.zip",
+            "ags": "12065",
+            "pinnedBytes": 250730402
+          },
+          {
+            "filename": "alkis_opr.zip",
+            "ags": "12068",
+            "pinnedBytes": 249529258
+          },
+          {
+            "filename": "alkis_osl.zip",
+            "ags": "12066",
+            "pinnedBytes": 181123384
+          },
+          {
+            "filename": "alkis_p.zip",
+            "ags": "12054",
+            "pinnedBytes": 65665914
+          },
+          {
+            "filename": "alkis_pm.zip",
+            "ags": "12069",
+            "pinnedBytes": 343206461
+          },
+          {
+            "filename": "alkis_pr.zip",
+            "ags": "12070",
+            "pinnedBytes": 226680469
+          },
+          {
+            "filename": "alkis_spn.zip",
+            "ags": "12071",
+            "pinnedBytes": 226815374
+          },
+          {
+            "filename": "alkis_tf.zip",
+            "ags": "12072",
+            "pinnedBytes": 243169148
+          },
+          {
+            "filename": "alkis_um.zip",
+            "ags": "12073",
+            "pinnedBytes": 289705013
+          }
+        ],
+        "$comment": "Phase B, decision-memo-agripv.md G5/G9, confirmed under the owner's decision of 2026-12-10 after the two G9 conditions were met on 2026-12-10: (1) licence — the dataset's metadata record (Geoportal Brandenburg / GDI-DE, fileid 6de36219-3e68-489e-8ebc-632e5ffb6dc9) lists 'Flächen der Bodenschätzung' and states dl-de/by-2-0, 'Quelle: © GeoBasis-DE/LGB, dl-de/by-2-0'; the BbgGeoNutzV of 23.12.2019, Anlage, names 'Bodenschätzung' in the free per-Landkreis NAS download and § 3 puts it under the Datenlizenz Deutschland; LGB's AGNB (Stand 20.03.2026) Nr. 6.1 asks for '© GeoBasis-DE/LGB (Jahr), dl-de/by-2-0, Daten geändert' and Nr. 2.4 for a note that the output is no official extract; (2) areal completeness — measured on the Uckermark run (docs/data/sources.md §2.16). One archive per Landkreis (~200 gzipped NAS tiles, EPSG:25833, Stichtag 01.10.2026, updated quarterly); 'ags' selects the Landkreis' archive for a Kreis region, a Land region fetches all. Pinned by byte count from HEAD requests on 2026-12-10."
       }
     }
   }

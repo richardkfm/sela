@@ -25,6 +25,73 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — Agri-PV in Brandenburg (`agripv-v1`, Phase B, 2026-12-10)
+
+Implemented under the owner's decisions of 2026-12-10 on `docs/domain/decision-memo-agripv.md`
+(G1–G9). Method version `0.3.3-dev`.
+
+- **Four sources confirmed** (`ingest/sources.manifest.json`, `docs/data/sources.md` §2.16, seed
+  rows): `mleuv-bb-dfbk` (Digitales Feldblockkataster 2027), `mleuv-bb-antragsdaten` (Agrarantrag
+  2026, anonymised), `mluk-bb-gloez2-moor` (GLÖZ-2 Moorkulisse) and `lgb-bb-alkis-bodenschaetzung`
+  (ALKIS NAS per Landkreis, 18 pinned files; `01_fetch.sh` fetches only the region's Landkreis).
+  All `dl-de/by-2-0`. The ALKIS licence note G9 asked for was found in the metadata record and the
+  BbgGeoNutzV Anlage (`docs/domain/evidence/2026-12-10-agripv-g9/`).
+- **Classification `agripv-v1`** (`lib/scoring/agripv-rules.ts`, `scoring-criteria.md` §6.3): new
+  criterion `agripv_farmland` — the dominant Feldblock category (Acker, Grünland, Dauerkultur)
+  where Feldblöcke cover ≥ 50 % of the cell, else *nicht vorgesehen*. It replaces CORINE land cover
+  for Agri-PV where it exists; Sachsen keeps the PV class, and the explorer says so.
+- **Prüfhinweise for Agri-PV only** — the EEG conditions for *besondere Solaranlagen*: GLÖZ-2
+  Moorkulisse; Dauergrünland with Natura 2000; Dauergrünland with an FFH-Lebensraumtyp. They do not
+  change the verdict; the materialised flag count for Agri-PV includes them (ADR-0009 amended).
+- **Facts shown, not scored**, on the parcel page (`components/AgripvFacts.tsx`): Feldblöcke,
+  crop 2026 with its shade response (Laub et al. 2022), Acker-/Grünlandzahl with *„kein amtlicher
+  Nachweis“*, and § 35 Abs. 1 Nr. 9 BauGB as text. New tables in migration `0011_agripv_facts.sql`;
+  ingest `ingest/real/18b_agripv_sources.sh`, `20c_sample_agripv.sql`.
+- **Outcome `agripv-yield-v1`** (`scoring-criteria.md` §4.5): capacity for Kategorie I and II
+  (Fraunhofer ISE guide 2025, p. 56) and Kategorie I annual yield, all as ranges; Kategorie II yield
+  *noch nicht modelliert*.
+- **Outcome `agripv-landuse-v1`** (`scoring-criteria.md` §4.6), the first land-use outcome: the
+  DIN SPEC 91434 requirements (≤ 10 % / 15 % land loss, ≥ 66 % crop yield) and ≥ 90 % farmable
+  area for vertical systems; ground-mounted PV's farmland loss *noch nicht modelliert*.
+- Method page section „Wie Flächen für Agri-PV eingeordnet werden“; Agri-PV Prüfhinweise in the
+  selection panel, the site summary, cells side by side and the GeoJSON/CSV export (new columns
+  `feldblock_kategorie_agripv`, `pruefhinweise_agripv_anzahl`, `pruefhinweise_agripv`); the share
+  card names the Feldblock category; the scenario chart shows Agri-PV Kategorie I yield.
+
+### Changed
+
+- **BREAKING:** `pv-yield-v1` now returns *trifft nicht zu* for `develop_agripv` instead of
+  *noch nicht modelliert*, because Agri-PV has its own method. The version name was kept: no PV
+  number changed.
+- The heading of the PV method section now names ground-mounted PV only.
+- `bkg-dgm200`: BKG removed the 2020 file from `aktuell/`; the manifest points to the identical
+  file under `2020/` (same md5). Whether to move to the 2026 edition is open (`sources.md` §2.7).
+- `lfu-bb-biotopkataster` re-pinned to the edition of 2026-10-20 after the pin stopped the run;
+  fields and licence statement unchanged (`sources.md` §2.12).
+- `decision-memo-agripv.md`: EEG wording corrected after reading at gesetze-im-internet.de
+  (§ 3 Nr. 34a cites § 11 GAPKondV; §§ 37, 48 have a letter f). Status: implemented.
+
+### Fixed — ingest on GDAL 3.8
+
+- `ingest/real/14_protection.sh` reads the GeoPackage's geometry column name (`the_geom` from the
+  LfU WFS) instead of assuming `geometry`.
+- `ingest/real/19_regions.sh` appends the Kreise to `staging.vg25_region` by its full name; with
+  the bare name GDAL looked in `public` and stopped.
+- `ingest/real/18b_agripv_sources.sh`: the DFBK's ESRI index (`.sbn`) is stale and is not used; the
+  Agrarantrag's `.dbf` is read as CP1252 although its `.cpg` says UTF-8; ALKIS tiles are read with
+  `-sql` (GDAL refuses `-select` with `-append`) and tiles without Bodenschätzung are skipped and
+  counted.
+- `ingest/real/20c_sample_agripv.sql`: the dominant Feldblock category in one window-function pass
+  instead of a per-cell scan.
+
+### Decided — Agri-PV and `restore` memos (2026-12-10)
+
+- The owner accepted every recommendation of `docs/domain/decision-memo-agripv.md` (G1–G9) and
+  `docs/domain/decision-memo-restore.md` (R0–R7), with R2 = the German inventory factor for soil
+  carbon and R5 = habitat as categories plus target-biotope text (D5 stands). Recorded in both
+  memos and as O5 in `docs/product/roadmap-agripv-restore.md`. Nothing implemented yet; G9's
+  verifications remain conditions for Phase B.
+
 ### Added — plan: Agri-PV and *restore* in Brandenburg before the area grows
 
 - `docs/product/roadmap-agripv-restore.md`: the `CLAUDE.md` §2 plan for the owner's instruction

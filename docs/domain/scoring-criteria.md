@@ -55,6 +55,14 @@ resolves.
 
 ## 2. Agrivoltaics (`develop_agripv`)
 
+**Implemented 2026-12-10 as `agripv-v1` for Brandenburg** (`docs/domain/decision-memo-agripv.md`,
+G1–G9 decided by the owner that day; rules in §6.3, outcomes in §4.5 and §4.6). The candidate
+criteria below resolved as follows: crop shade response and soil quality are **shown as facts, not
+scored** (the crop changes with the rotation; sela sets no direction for soil quality);
+`agripv_field_geometry` and `agripv_continued_ag_use` stay without a source. The one new
+criterion is `agripv_farmland` (§6.3). Where a Land has no Feldblockkataster in sela (Sachsen),
+Agri-PV is classified as ground-mounted PV, and the interface says so.
+
 Criteria named in `docs/product/mvp.md` §4.2 — all PV criteria above apply
 (`applies_to` includes `develop_agripv` for each), plus:
 
@@ -319,12 +327,40 @@ the owner's delegation, pending confirmation).** Code: `lib/scoring/energy/pv-yi
 | Scenario | Both metrics |
 |---|---|
 | `develop_pv` | Modelled where the PV class is *ohne Einschränkung* or *eingeschränkt*; ***trifft nicht zu*** where it is *ausgeschlossen* or *nicht vorgesehen*; yield not modelled without an irradiation value |
-| `develop_agripv`, `develop_wind` | `not_modelled` — no cited density or yield |
+| `develop_agripv` | ***trifft nicht zu*** since 2026-12-10 — Agri-PV has its own method (§4.5). Before that `not_modelled`; the method version was kept, because no PV number changed |
+| `develop_wind` | `not_modelled` — no cited density or yield |
 | `status_quo`, `preserve`, `restore` | ***trifft nicht zu*** — no new plant in this scenario |
 
 Confidence `low` everywhere. The range combines the factors' bounds in the direction that widens
 it and is always shown. **It does not rank Uckermark cells:** central values span 3.3 %, and every
 cell's range contains the region's best central value.
+
+### 4.5 Energy — `agripv-yield-v1` (`develop_agripv`)
+
+**Implemented 2026-12-10 (G7).** Code: `lib/scoring/energy/agripv-yield.ts`. Categories after
+DIN SPEC 91434:2021-05 §4 — Kategorie I elevated (clearance ≥ 2.10 m, farming under the modules),
+Kategorie II ground-level including vertical (farming between the rows).
+
+| Metric | Unit | Value (range) | Source |
+|---|---|---|---|
+| `agripv_capacity_kat1` | MWp/ha | 0.65 (0.5–0.8) | Fraunhofer ISE, *Agri-Photovoltaik … Leitfaden*, 4. Aufl. Juni 2025, p. 56 |
+| `agripv_capacity_kat2` | MWp/ha | 0.34 (0.25–0.43) | Same, p. 56 |
+| `agripv_annual_yield_kat1` | MWh/ha·a | GHI × transposition × PR × capacity, all as ranges | pv-yield-v1's factors (§4.4) — this **assumes** elevated systems face south at 20°–25°; the method says so |
+| `agripv_annual_yield_kat2` | MWh/ha·a | ***noch nicht modelliert*** | No citable specific yield for vertical east–west systems was found |
+
+Modelled where the Agri-PV class is *ohne Einschränkung*; ***trifft nicht zu*** where it is
+*ausgeschlossen* or *nicht vorgesehen* and in every other scenario; not run (null) where the Land has
+no Feldblockkataster. Confidence `low`.
+
+### 4.6 Land use — `agripv-landuse-v1`
+
+**Implemented 2026-12-10 (G8).** Code: `lib/scoring/land-use/agripv-din-spec.ts`. The
+requirements a plant must meet to count as Agri-PV, stated without a range, confidence `medium`:
+land lost to farming **at most 10 %** (Kategorie I) and **15 %** (Kategorie II), crop yield
+**at least 66 %** of the reference (DIN SPEC 91434:2021-05, read in a third-party copy; sela's own
+copy from DIN Media is pending), and for vertical systems **at least 90 %** farmable area
+(Fraunhofer ISE guide, p. 42). These are requirements, not predictions for the cell. Ground-mounted
+PV's farmland loss (`pv_farmland_loss`) stays ***noch nicht modelliert***: no source was read for it.
 
 ## 5. What closes this document
 
@@ -470,9 +506,52 @@ before slope can be classed; the criteria without a source (`pv_designated_corri
 **Consequences stated in the interface rather than hidden:**
 
 - **Agri-PV equals PV.** No agri-PV-specific criterion has a source (§2), so the two verdicts
-  coincide; the explorer says so when Agri-PV is selected.
+  coincide; the explorer says so when Agri-PV is selected. *Superseded for Brandenburg on
+  2026-12-10 by `agripv-v1` (§6.3); still true for Sachsen, and the explorer says so there.*
 - **Wind is never scored,** only excluded — `wind_resource_hub_height` has no source. Outside a
   protected area a wind verdict is *nicht bewertet*.
 - **No outcome rows.** `preserve`/`restore` indicators are U2, and the illustrative outcome
   generator is not run for real regions (`ingest/07_materialize_scores.ts --outcomes=none`), so the
-  comparison shows *noch nicht modelliert* instead of invented gains.
+  comparison shows *noch nicht modelliert* instead of invented gains. *Superseded: since 2026-09-28
+  the cited methods (§4.1–§4.6) write outcome rows for real regions (`--outcomes=methods`); the
+  illustrative generator is still not run for them.*
+
+### 6.3 `agripv-v1` — Agri-PV classified by the Feldblockkataster (2026-12-10)
+
+Decided by the owner on 2026-12-10 (`docs/domain/decision-memo-agripv.md`, G1–G9). Code:
+`lib/scoring/agripv-rules.ts`; sampling `ingest/real/20c_sample_agripv.sql`. Brandenburg only.
+
+| Order | Rule | Verdict |
+|---|---|---|
+| 1 | NSG or Nationalpark ≥ 50 % of the cell (as real-pv-v1) | *ausgeschlossen* |
+| 2 | Feldblöcke of the base categories AL, GL, DK (incl. their `-AF`, `-APV`, `-ELP`, `-MO` variants) cover < 50 % of the cell — `agripv_farmland` = 0 | *nicht vorgesehen* |
+| 3 | Otherwise — `agripv_farmland` = 1 (AL), 2 (GL) or 3 (DK), the dominant base category | *ohne Einschränkung* |
+
+`agripv_farmland` replaces `pv_land_cover` for Agri-PV wherever it exists (`agripvClassValues`);
+`pv_land_cover` still classifies ground-mounted PV. Confidence `medium` where the dominant category
+covers ≥ 50 % of the cell, else `low`. HE (*Heide*), 34A and 34G are not counted as farmland.
+
+**Prüfhinweise for Agri-PV only** — EEG § 48 Abs. 1 Satz 1 Nr. 5 Buchst. a–c, read at
+gesetze-im-internet.de on 2026-12-10; they concern the Förderung, not whether a plant is allowed,
+and do not change the verdict:
+
+| Kind | Trigger | Basis |
+|---|---|---|
+| `agripv_moor` | GLÖZ-2 Moorkulisse ≥ 1 % of the cell | § 3 Nr. 34a EEG defines Moorboden through § 11 Abs. 2 and 3 GAPKondV, the Kulisse this layer maps |
+| `agripv_grassland_natura2000` | Dauergrünland ≥ 1 % and an FFH or SPA area ≥ 1 % in the cell | § 48 Abs. 1 Satz 1 Nr. 5 Buchst. c EEG |
+| `agripv_grassland_lrt` | Dauergrünland ≥ 1 % and a Biotopkataster record with an FFH-Lebensraumtyp in the cell | Same |
+
+Both grassland flags say *in the same cell*, not *on top of each other*. The materialised
+`protection_flag_count` for Agri-PV is the PV Prüfhinweise plus these.
+
+**Shown, not scored:** the crop 2026 from the anonymised Agrarantrag, with its shade response after
+Laub et al. (2022) — the mapping from Nutzcode to Laub's nine crop types is sela's own reading,
+conservative, and labelled so; the Acker-/Grünlandzahl of the ALKIS Bodenschätzung (area-weighted
+mean, minimum, maximum and the share covered), with *„kein amtlicher Nachweis aus dem
+Liegenschaftskataster“*; the Feldblöcke with category, size and validity year; and the conditions
+of § 35 Abs. 1 Nr. 9 BauGB as text.
+
+**Choices made in implementation, for the owner's review:** all three base categories count as
+*vorgesehen*; the 50 % threshold is the one used for dominant land cover; variants are grouped
+under their base; the Nutzcode → crop-type mapping.
+

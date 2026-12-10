@@ -7,6 +7,9 @@
 --   pv_slope               low    — 200 m grid: one value spans several cells
 --   pv_land_cover          medium where the dominant class covers ≥ half the cell, low otherwise;
 --                                   CLC5 has a 5 ha minimum mapping unit
+--   agripv_farmland        medium where the deciding category (or, for 0, the land outside
+--                                   Feldblöcke) covers ≥ half the cell, low otherwise; the DFBK is
+--                                   digitised at 2.4 m resolution
 --   *_protection_status    medium — digitised at 1:10 000, "nicht rechtsverbindlich" per LfU
 --   peat_*                 medium — LBGR's modelled 2021 state from a 10 m grid; the depth basis of the
 --                                   carbon stock is not documented (scoring-criteria.md §4.1, V4)
@@ -20,12 +23,14 @@ SELECT rs.spatial_unit_id, rs.criterion_id, rs.source_id, rs.raw_value, rs.unit,
        CASE
          WHEN rs.criterion_id = 'pv_slope' THEN 'low'
          WHEN rs.criterion_id = 'pv_land_cover' THEN CASE WHEN lc.share >= 0.5 THEN 'medium' ELSE 'low' END
+         WHEN rs.criterion_id = 'agripv_farmland' THEN CASE WHEN fd.share >= 0.5 THEN 'medium' ELSE 'low' END
          ELSE 'medium'
        END,
        :'method_version'
 FROM staging.raw_sample rs
 JOIN spatial_unit su ON su.id = rs.spatial_unit_id AND su.pilot_region = :'pilot_region'
 LEFT JOIN staging.land_cover_dominant lc ON lc.spatial_unit_id = rs.spatial_unit_id
+LEFT JOIN staging.agripv_farmland_dominant fd ON fd.spatial_unit_id = rs.spatial_unit_id
 ON CONFLICT (spatial_unit_id, criterion_id, method_version) DO UPDATE
   SET value = EXCLUDED.value, unit = EXCLUDED.unit, confidence = EXCLUDED.confidence,
       source_id = EXCLUDED.source_id, computed_at = now();
