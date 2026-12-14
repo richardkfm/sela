@@ -17,7 +17,7 @@
 import { AGRIPV_FARMLAND, farmlandCategory } from "../agripv-rules";
 import type { CriterionValue, RestoreOptionId } from "../types";
 
-export const RESTORE_CATALOGUE_VERSION = "restore-options-v2";
+export const RESTORE_CATALOGUE_VERSION = "restore-options-v3";
 
 /** `not_applicable`: checked, the land type is absent. `not_checked`: an input has no value for this cell. */
 export type RestoreOptionStatus = "applies" | "not_applicable" | "not_checked";
@@ -76,6 +76,43 @@ function present(...values: (CriterionValue | undefined)[]): CriterionValue[] {
   return values.filter((v): v is CriterionValue => v !== undefined);
 }
 
+type Find = RestoreOption["find"];
+
+/**
+ * Facts shown with an option that applies (C4): their values join the finding's
+ * inputs, so the page prints them beside the option. They never change the
+ * status — a re-derived finding reaches the same status without them.
+ */
+function withFacts(find: Find, facts: readonly string[]): Find {
+  return (values, context) => {
+    const finding = find(values, context);
+    if (finding.status !== "applies") return finding;
+    const byId = byCriterion(values);
+    return { ...finding, inputs: [...finding.inputs, ...present(...facts.map((id) => byId.get(id)))] };
+  };
+}
+
+/** LfU Moorböden mit besonderer Funktionsausprägung: Naturnähe and C-Speicher (R1). */
+const PEAT_FACTS = ["moor_bfap_naturalness", "moor_bfap_carbon_class"] as const;
+/** LBGR potential erosion hazard, water and wind (R2 context). */
+const EROSION_FACTS = ["erosion_water_class", "erosion_wind_class"] as const;
+
+const EROSION_CONTEXT: CitedText = {
+  topicDe: "Erosion",
+  textDe:
+    "Die Gefährdungsstufen zeigen die mögliche Erosion von Wasser und Wind „ohne Berücksichtigung von " +
+    "landwirtschaftlichen Bewirtschaftungsmaßnahmen wie Bodenbearbeitung, Bodenbedeckung und Fruchtfolge“ – wo " +
+    "offener Boden gefährdet ist, nicht wie viel Abtrag eine dauerhafte Bedeckung vermeidet.",
+  sourceDe: "LBGR, Metadaten des INSPIRE-Darstellungsdienstes Bodenerosionsgefährdung Brandenburg (2023-10-13)",
+};
+
+const EROSION_NOT_MODELLED = {
+  topicDe: "Vermiedene Erosion",
+  reasonDe:
+    "Die Karten des LBGR zeigen eine mögliche Gefährdung ohne Bodenbedeckung; wie viel Abtrag eine dauerhafte " +
+    "Pflanzendecke vermeidet, rechnen sie nicht.",
+};
+
 const PEAT_REWETTING: RestoreOption = {
   id: "peat_rewetting",
   nameDe: "Moorwiedervernässung",
@@ -86,7 +123,7 @@ const PEAT_REWETTING: RestoreOption = {
   appliesWhereDe:
     "wo die Moorbodenkarte des LBGR (2021) Moorboden in der Zelle zeigt. Moorgley, Anmoorgley und nicht " +
     "eingestufte Böden fasst die Karte in einer Klasse zusammen; dort ist nicht geprüft, ob die Option zutrifft.",
-  criteria: ["peat_share", "peat_organic_unassessed_share"],
+  criteria: ["peat_share", "peat_organic_unassessed_share", ...PEAT_FACTS],
   target: {
     topicDe: "Zielbild",
     textDe:
@@ -122,6 +159,14 @@ const PEAT_REWETTING: RestoreOption = {
         "für Vögel.",
       sourceDe: "BfN-Skripten 407, S. 75",
     },
+    {
+      topicDe: "Moorböden mit besonderer Funktionsausprägung",
+      textDe:
+        "Naturnähe und Kohlenstoffspeicher bewertet das LfU aus Sicht des Bodenschutzes; die Bewertung kann „Hinweise " +
+        "auf Suchräume für Erhaltungs- und Entwicklungsmaßnahmen liefern“, ist aber keine Rangfolge für die " +
+        "Wiedervernässung. „Für weitergehende Planungen ist es wichtig, diese Bewertungen immer vor Ort zu überprüfen.“",
+      sourceDe: "LfU Brandenburg, Dokumentation Moorböden mit besonderer Funktionsausprägung (04.04.2022)",
+    },
   ],
   notModelled: [
     {
@@ -131,7 +176,7 @@ const PEAT_REWETTING: RestoreOption = {
         "(Tanneberger et al. 2024, S. 2).",
     },
   ],
-  find(values) {
+  find: withFacts((values) => {
     const byId = byCriterion(values);
     const peat = byId.get("peat_share");
     const organic = byId.get("peat_organic_unassessed_share");
@@ -151,7 +196,7 @@ const PEAT_REWETTING: RestoreOption = {
           ? "die Moorbodenkarte ist für diese Zelle unvollständig"
           : "kein Moorboden, aber Moorgley, Anmoorgley oder nicht eingestufter Boden – nicht geprüft",
     };
-  },
+  }, PEAT_FACTS),
 };
 
 /**
@@ -213,7 +258,7 @@ const CROPLAND_TO_GRASSLAND: RestoreOption = {
   appliesWhereDe:
     "wo das Feldblockkataster die Zelle überwiegend als Ackerland führt und die Moorbodenkarte weder Moorboden noch " +
     "Moorgley, Anmoorgley oder nicht eingestuften Boden zeigt. Auf Moorboden ist die Wiedervernässung die Option.",
-  criteria: [AGRIPV_FARMLAND, "peat_share", "peat_organic_unassessed_share"],
+  criteria: [AGRIPV_FARMLAND, "peat_share", "peat_organic_unassessed_share", ...EROSION_FACTS],
   target: {
     topicDe: "Zielbild",
     textDe: "Extensiv genutztes Dauergrünland.",
@@ -238,18 +283,13 @@ const CROPLAND_TO_GRASSLAND: RestoreOption = {
       sourceDe: BKOMPV_5B,
     },
   ],
-  context: [],
+  context: [EROSION_CONTEXT],
   notModelled: [
     { topicDe: "Wasser", reasonDe: "Für diese Umstellung ist bisher kein Verfahren gelesen." },
-    {
-      topicDe: "Erosion",
-      reasonDe:
-        "Die Erosionsgefährdungskarten des LBGR zeigen eine mögliche Gefährdung ohne Bodenbedeckung, nicht die " +
-        "vermiedene Abtragung; sie sind noch nicht eingelesen.",
-    },
+    EROSION_NOT_MODELLED,
     { topicDe: "Nahrungsmittelerzeugung", reasonDe: "Für die entgangene Erzeugung gibt es kein Verfahren." },
   ],
-  find: arableOnMineralSoil,
+  find: withFacts(arableOnMineralSoil, EROSION_FACTS),
 };
 
 const AFFORESTATION: RestoreOption = {
@@ -257,13 +297,13 @@ const AFFORESTATION: RestoreOption = {
   nameDe: "Erstaufforstung",
   nameEn: "Afforestation",
   descriptionDe:
-    "Auf Ackerland wird Wald begründet. Kohlenstoff der Biomasse nach dem bundesweiten Mittel des deutschen " +
-    "Treibhausgasinventars über alle Baumarten; nicht standortgenau.",
+    "Auf Ackerland wird Wald begründet. Kohlenstoff in Biomasse, Mineralboden und Totholz nach den bundesweiten " +
+    "Werten des deutschen Treibhausgasinventars, je Speicher getrennt; nicht standortgenau.",
   appliesWhereDe:
     "auf derselben Fläche wie Acker zu Grünland: wo das Feldblockkataster die Zelle überwiegend als Ackerland führt " +
     "und die Moorbodenkarte weder Moorboden noch Moorgley, Anmoorgley oder nicht eingestuften Boden zeigt. Entwässerte " +
     "Moore werden nicht aufgeforstet.",
-  criteria: [AGRIPV_FARMLAND, "peat_share", "peat_organic_unassessed_share"],
+  criteria: [AGRIPV_FARMLAND, "peat_share", "peat_organic_unassessed_share", ...EROSION_FACTS],
   target: {
     topicDe: "Zielbild",
     textDe:
@@ -285,18 +325,20 @@ const AFFORESTATION: RestoreOption = {
       textDe: "Wald, der Wald bleibt, ist in Deutschland derzeit eine Netto-Quelle (2024: −0,06 t C/ha).",
       sourceDe: `${NIR_2026}, Tabelle 350`,
     },
+    EROSION_CONTEXT,
   ],
   notModelled: [
     {
-      topicDe: "Bodenkohlenstoff und Totholz",
+      topicDe: "Summe der Speicher",
       reasonDe:
-        "Die Inventarwerte (1,16 und 0,1 t C/ha·a) werden erst nach Prüfung der CRF-Tabellen verwendet; die Kopfzeilen " +
-        "der Tabellen 372–375 sind nicht eindeutig.",
+        "Biomasse, Mineralboden und Totholz stammen aus verschiedenen Zeiträumen und sind verschieden unsicher; sela " +
+        "zählt sie nicht zusammen.",
     },
+    EROSION_NOT_MODELLED,
     { topicDe: "Wasser", reasonDe: "Der Wasserbedarf neuer Wälder auf trockenen Sanden ist nicht untersucht." },
     { topicDe: "Genehmigung", reasonDe: "Ob eine Erstaufforstung nach dem LWaldG genehmigt werden müsste, ist nicht untersucht." },
   ],
-  find: arableOnMineralSoil,
+  find: withFacts(arableOnMineralSoil, EROSION_FACTS),
 };
 
 const FOREST_CONVERSION: RestoreOption = {
@@ -307,9 +349,11 @@ const FOREST_CONVERSION: RestoreOption = {
     "Ein Nadelwald wird schrittweise zu Misch- oder Laubwald umgebaut. Für die Wirkung je Hektar liegt keine " +
     "Quelle vor; alle Mengen sind noch nicht modelliert.",
   appliesWhereDe:
-    "wo CORINE Land Cover 2018 die Zelle überwiegend als Nadelwald (Klasse 312) führt. Mischwald (313) zählt nicht. " +
-    "Ob es Kiefer ist, sagt CORINE nicht.",
-  criteria: ["pv_land_cover"],
+    "wo CORINE Land Cover 2018 die Zelle überwiegend als Nadelwald (Klasse 312) führt und die Forstgrunddaten des " +
+    "Landesbetriebs Forst mindestens die halbe Zelle als Forstfläche führen. Mischwald (313) zählt nicht. Ob es Kiefer " +
+    "ist, sagt keine der beiden Quellen; die Forstgrunddaten trennen Wald nach § 2 LWaldG nicht von sonstigen " +
+    "Betriebsflächen.",
+  criteria: ["pv_land_cover", "forest_lfb_share"],
   target: {
     topicDe: "Zielbild",
     textDe: "Misch- oder Laubwald. Welcher Bestand entsteht, sagt sela nicht voraus.",
@@ -347,8 +391,25 @@ const FOREST_CONVERSION: RestoreOption = {
     if (landCover === undefined) {
       return { status: "not_checked", inputs: [], reasonDe: "für diese Zelle liegt keine Landbedeckung vor" };
     }
-    if (Math.round(landCover.value) === 312) return { status: "applies", inputs: [landCover], reasonDe: null };
-    return { status: "not_applicable", inputs: [landCover], reasonDe: "laut CORINE 2018 überwiegend kein Nadelwald" };
+    if (Math.round(landCover.value) !== 312) {
+      return { status: "not_applicable", inputs: [landCover], reasonDe: "laut CORINE 2018 überwiegend kein Nadelwald" };
+    }
+    const forest = byCriterion(values).get("forest_lfb_share");
+    if (forest === undefined) {
+      return {
+        status: "not_checked",
+        inputs: [landCover],
+        reasonDe: "Nadelwald laut CORINE; die Forstgrunddaten des Landesbetriebs Forst liegen für dieses Gebiet nicht vor",
+      };
+    }
+    if (forest.value < 0.5) {
+      return {
+        status: "not_applicable",
+        inputs: [landCover, forest],
+        reasonDe: "Nadelwald laut CORINE, aber laut Forstgrunddaten des Landesbetriebs Forst überwiegend keine Forstfläche",
+      };
+    }
+    return { status: "applies", inputs: [landCover, forest], reasonDe: null };
   },
 };
 

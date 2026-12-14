@@ -362,11 +362,14 @@ copy from DIN Media is pending), and for vertical systems **at least 90 %** farm
 (Fraunhofer ISE guide, p. 42). These are requirements, not predictions for the cell. Ground-mounted
 PV's farmland loss (`pv_farmland_loss`) stays ***noch nicht modelliert***: no source was read for it.
 
-### 4.7 Restore — the options catalogue (`restore-options-v2`)
+### 4.7 Restore — the options catalogue (`restore-options-v3`)
 
 **Implemented 2026-12-14** — Phase C1 (ADR-0013, `restore-options-v1`, peat only), then C2 and C3
 (`restore-options-v2`, the rules K1–K8 and the wiring W1–W5 of
-`decision-memo-restore-options.md`, decided by the owner on 2026-12-14). Code:
+`decision-memo-restore-options.md`, decided by the owner on 2026-12-14), then C4
+(`restore-options-v3`, 2026-12-14: the sources of R1–R3 and R7 of `decision-memo-restore.md`
+through the gate, built on the owner's instruction to follow the recommendations; the choices are
+listed below). Code:
 `lib/scoring/restore/options.ts` (rules and cited texts), `lib/scoring/restore/outcomes.ts`
 (outcome methods).
 
@@ -382,10 +385,10 @@ with the reason *"Renaturierung ist bisher nur für Brandenburg ausgearbeitet"*.
 
 | Option | Prerequisite | Inputs | Outcomes under it |
 |---|---|---|---|
-| `peat_rewetting` *Moorwiedervernässung* | Peat soil in the cell per the LBGR Moorbodenkarte 2021 (`peat_share > 0`) | `peat_share`, `peat_organic_unassessed_share` | §4.1 rewetted factors (climate); water *noch nicht modelliert* (§4.2); energy and land use *trifft nicht zu* |
-| `cropland_to_grassland` *Umwandlung von Acker in extensives Dauergrünland* | Cell mostly Ackerland per the Feldblockkataster (`agripv_farmland = 1`), no peat, none of the unassessed organic class (K1–K3) | `agripv_farmland`, `peat_share`, `peat_organic_unassessed_share` | `mineral-soil-carbon-nir2026-v1`, `restore-landuse-v1` |
-| `afforestation` *Erstaufforstung* | Same rule as grassland conversion | same | `afforestation-carbon-nir2026-v1`, `restore-landuse-v1` |
-| `forest_conversion` *Waldumbau* | CORINE Land Cover 2018 class 312 (Nadelwald) dominant in the cell; 313 does not count (K4) | `pv_land_cover` | no quantity (R3); cited time band and target text |
+| `peat_rewetting` *Moorwiedervernässung* | Peat soil in the cell per the LBGR Moorbodenkarte 2021 (`peat_share > 0`) | `peat_share`, `peat_organic_unassessed_share`; LfU `moor_bfap` naturalness and carbon class shown as facts (C4) | §4.1 rewetted factors (climate); water *noch nicht modelliert* (§4.2); energy and land use *trifft nicht zu* |
+| `cropland_to_grassland` *Umwandlung von Acker in extensives Dauergrünland* | Cell mostly Ackerland per the Feldblockkataster (`agripv_farmland = 1`), no peat, none of the unassessed organic class (K1–K3) | `agripv_farmland`, `peat_share`, `peat_organic_unassessed_share`; LBGR erosion level, water and wind, shown as facts (C4) | `mineral-soil-carbon-nir2026-v1`, `restore-landuse-v1` |
+| `afforestation` *Erstaufforstung* | Same rule as grassland conversion | same | `afforestation-carbon-nir2026-v2` (three pools), `restore-landuse-v1` |
+| `forest_conversion` *Waldumbau* | CORINE Land Cover 2018 class 312 (Nadelwald) dominant in the cell; 313 does not count (K4); **and** the LFB forest areas cover at least half the cell (C4) | `pv_land_cover`, `forest_lfb_share` | no quantity (R3); cited time band and target text |
 | `floodplain` *Auen- und Gewässerrenaturierung* | Share > 0 of a *festgesetztes Überschwemmungsgebiet* **or** of the LfU *Böden in der Aue* Kulisse (K5, K6) | `floodplain_uesg_share`, `floodplain_soil_share`; CPL and NAT classes shown as facts (W5) | gains *noch nicht modelliert* (R4) |
 
 A cell with peat is *trifft nicht zu* for grassland conversion and afforestation, with the reason
@@ -399,11 +402,40 @@ factors are already a difference to continued arable use; the method text says s
 | Method | Metric | Value (range) | Confidence | Source |
 |---|---|---|---|---|
 | `mineral-soil-carbon-nir2026-v1` | `mineral_soil_carbon_change` | −2.94 (−3.49 to −2.38) t CO₂-Äq./ha·a | low | UBA, NIR 2026, Table 395, pp. 740–741: arable → grassland on mineral soil, 0.801 t C/ha·a ± 18.88 %, over 20 years; × 44/12 |
-| `afforestation-carbon-nir2026-v1` | `forest_biomass_carbon_change` | −11.81 (−17.24 to −6.38) t CO₂-Äq./ha·a | low | NIR 2026, Table 351, p. 666: biomass 2.67 above + 0.55 below ground t C/ha·a; band ±46 %, the upper end of the RMSE 23–46 % of Table 369 (W3). Soil and dead wood *noch nicht modelliert* until the CRF check |
+| `afforestation-carbon-nir2026-v2` | `forest_biomass_carbon_change` | −11.81 (−17.24 to −6.38) t CO₂-Äq./ha·a | low | NIR 2026, Table 351, p. 666: biomass 2.67 above + 0.55 below ground t C/ha·a; band ±46 %, the upper end of the RMSE 23–46 % of Table 369 (W3) |
+| ″ | `forest_mineral_soil_carbon_change` | −4.26 t CO₂-Äq./ha·a, **no range** | low | NIR 2026, Table 375, p. 705 (German edition p. 717), column 4.A.2.1 cropland → forest, Germany 2024: 1.161 t C/ha·a, litter included (*IE*, Table 374). The NIR publishes no uncertainty for it |
+| ″ | `forest_dead_wood_carbon_change` | −0.41 (−0.90 to +0.07) t CO₂-Äq./ha·a | low | NIR 2026, Table 360, p. 677: land converted to forest, 2018–2024, 0.113 t C/ha·a; RMSE 117.84 % for afforestation 2012–2017 (Table 371, p. 700). **The band crosses zero** |
 | `restore-landuse-v1` | `arable_area_released` | 1 ha per ha of cell | medium | The cell's area where the Feldblockkataster shows it mostly Ackerland (W2) |
 
-Both carbon values are national means (*"bundesweit"* in the label). Whether Brandenburg's sandy
-sites grow less is not verified.
+All carbon values are national means (*"bundesweit"* in the label). Whether Brandenburg's sandy
+sites grow less is not verified. The three afforestation pools are three figures, **never summed**
+(owner's choice, 2026-12-14): their uncertainties are of different kinds, and one has none
+published. `afforestation-carbon-nir2026-v1` (biomass only) is retired; its rows are deleted by
+`ingest/real/seed_nature_criteria.sql`.
+
+**Facts, not rules (C4).** Four classes join a finding's inputs **only where the option applies**,
+and never change its status (`withFacts` in `options.ts`):
+
+| Criterion | Source | Per cell | Shown under | Confidence |
+|---|---|---|---|---|
+| `moor_bfap_naturalness` | LfU *Moorböden mit besonderer Funktionsausprägung*, `INAT` | dominant valid class 1–5 (*naturnah* … *vollständig überprägt*), ties to the lower | `peat_rewetting` | low |
+| `moor_bfap_carbon_class` | same, `ICPL` | dominant valid class 1–5 (*extrem hoch, über 2000 t/ha* … *gering bis mittel, unter 250 t/ha*) | `peat_rewetting` | low |
+| `erosion_water_class` | LBGR, *Gefährdungsstufen Wassererosion (RxKxSxL)* | most frequent level 0–6 of the 10 m samples, where valid samples cover at least half the cell | `cropland_to_grassland`, `afforestation` | low |
+| `erosion_wind_class` | LBGR, *Gefährdungsstufen Winderosion* | the same, levels 0–5 | `cropland_to_grassland`, `afforestation` | low |
+
+Rewetting carries the LfU's own caveat as context: the classes give *"Hinweise auf Suchräume für
+Erhaltungs- und Entwicklungsmaßnahmen"*, no order of priority, and are to be checked *"immer vor
+Ort"*. The erosion levels describe the hazard *"ohne Berücksichtigung von landwirtschaftlichen
+Bewirtschaftungsmaßnahmen"*, that is, where open soil is at risk, not how much a permanent cover
+avoids. *Vermiedene Erosion* stays *noch nicht modelliert*.
+
+**Waldumbau (C4).** `forest_conversion` reads in this order. Outside Brandenburg it is *nicht
+geprüft*. Without a land-cover value it is *nicht geprüft*. A class other than 312 gives *trifft
+nicht zu*. If the LFB value is missing, it is *nicht geprüft* (*"Nadelwald laut CORINE; die
+Forstgrunddaten des Landesbetriebs Forst liegen für dieses Gebiet nicht vor"*). A share below 0.5
+gives *trifft nicht zu* (*"… laut Forstgrunddaten des Landesbetriebs Forst überwiegend keine
+Forstfläche"*). Otherwise it *applies*. The LFB file does not separate *Wald nach § 2 LWaldG* from
+*sonstige Betriebsflächen*, so the text says *Forstfläche*.
 
 **Cited texts, not outcome rows (R5, R6).** Each option carries in the catalogue a target text
 (*Zielbild*), cited time bands (*Zeit bis zur Wirkung – belegte Bänder, keine Berechnung*), context
@@ -411,17 +443,22 @@ facts (*Dazu gehört*) and what is not yet modelled, each with its source. Neare
 named as nearest, never as the option's own band (W4). The texts are shown on the cell comparison
 under each applying option and on the method page.
 
-**Uckermark** (117 191 cells, materialised 2026-12-14, 585 955 findings):
+**Uckermark** (117 191 cells, materialised 2026-12-14 with `restore-options-v3`, 585 955 findings):
 
 | Option | Applies | Does not apply | *Nicht geprüft* |
 |---|---|---|---|
 | `peat_rewetting` | 27 805 | 87 267 | 2 119 |
 | `cropland_to_grassland` | 50 338 | 65 770 | 1 083 |
 | `afforestation` | 50 338 | 65 770 | 1 083 |
-| `forest_conversion` | 17 363 | 99 828 | — |
+| `forest_conversion` | 16 711 (v2: 17 363) | 100 480 | — |
 | `floodplain` | 6 412 | 110 779 | — |
 
-The three new methods each wrote 738 211 outcome rows.
+Of the 17 363 cells where Waldumbau applied in v2, 652 have the LFB forest areas on less than half
+the cell (23 on none). With v3, `mineral-soil-carbon-nir2026-v1` and `restore-landuse-v1` each wrote
+737 559 outcome rows (v2: 738 211, one restore row fewer per cell that lost Waldumbau), and
+`afforestation-carbon-nir2026-v2` wrote 2 212 677 (three metrics). The facts reach 19 104 of
+the 27 805 rewetting cells (peat classes) and 50 327 of the 50 338 cells where grassland
+conversion and afforestation apply (an erosion level). Counts per source are in `docs/data/sources.md` §2.18.
 
 **Choices made in implementation, for the owner's review:**
 
@@ -441,6 +478,32 @@ The three new methods each wrote 738 211 outcome rows.
    towards a class. Both classes are shown with confidence `low`, the shares with `medium`.
 5. **The catalogue texts live in code**, not in the `restore_option` table, so the pages read them
    from `RESTORE_OPTIONS`; no migration was needed.
+
+**Choices made in C4, for the owner's review** (evidence:
+`docs/domain/evidence/2026-12-14-restore-c4/README.md`):
+
+6. **LFB threshold at half the cell.** The same "mostly" as the Feldblockkataster rule (K1). The
+   LFB data do not separate *Wald* from *sonstige Betriebsflächen*, so a cell can count as forest
+   area because of a forestry yard.
+7. **Water erosion from RxKxSxL**, the layer with slope length, not RxKxS. Both are published; the
+   one with slope length is the fuller DIN 19708 factor set.
+8. **Wind value 15 is no class.** The wind coverage carries a value 15 that no legend or record
+   explains (open, to ask the LBGR).
+9. **Erosion sampled at 10 m by the server**, nearest neighbour, written where valid samples cover
+   at least half the cell. The level is the most frequent, not the highest, so a small steep strip
+   in a cell does not show.
+10. **Dead wood from Table 360 (0.113, all land converted to forest, 2018–2024)**, not the
+    0.1 of the cropland column of Table 373, which is rounded to one decimal. **Mineral soil from
+    the cropland column for 2024 alone** (1.161), shown without a range because none is published.
+11. **Biomass stays at 3.22 t C/ha·a** (Table 351, W3). Germany's cropland → forest figure for 2024
+    in Table 372 is 2.62. Which of the two fits a new planting better was not settled; switching
+    would change a decided value (W3), so v2 keeps it and names the other.
+12. **`moor_bfap` from the area layer only.** The point layer (soil profiles) and the two layers of
+    unassessed peat are not read. A cell with a class but no peat in the Moorbodenkarte shows
+    nothing, because the facts join only an applying rewetting finding.
+13. **A range that crosses zero** is written with the same number of decimals at both ends (two
+    significant digits on the larger end) and a "+" on the upper end: *"−0,90 bis +0,07"*. Other
+    ranges keep two significant digits per end.
 
 ## 5. What closes this document
 

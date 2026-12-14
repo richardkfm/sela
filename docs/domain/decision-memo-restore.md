@@ -2,7 +2,9 @@
 
 **Version band:** `0.3.x` · **Status:** **decided by the owner on 2026-12-10 — every
 recommendation R0–R7 accepted as written (R2: the German inventory factor; R5: option a, categories
-plus target text); implementation started 2026-12-14 with R0 (ADR-0013, Phase C1)** · Phase A of
+plus target text); implementation started 2026-12-14 with R0 (ADR-0013, Phase C1); Phase C done on 2026-12-14 with C4
+(R1–R3 and R7: `moor_bfap`, LBGR erosion and LFB forest areas through the gate,
+`restore-options-v3`; `docs/domain/scoring-criteria.md` §4.7)** · Phase A of
 `docs/product/roadmap-agripv-restore.md` (owner's decisions O1–O4 of 2026-12-06: Brandenburg only;
 four options — peat rewetting, cropland → extensive grassland, forest, floodplains and waters;
 research a habitat points scale; memos first) · **Last updated:** 2026-12-14

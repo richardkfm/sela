@@ -41,7 +41,24 @@ VALUES
    'lfu-bb-auenboeden', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LfU-Klasse CPL', 'restore-options-v2'),
   ('floodplain_soil_naturalness', 'Floodplain soil naturalness, dominant in the cell (LfU NAT 1–5)',
    'Standorttypische Ausprägung (Naturnähe) des Auenbodens, vorherrschende Klasse (LfU, NAT 1–5)',
-   'lfu-bb-auenboeden', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LfU-Klasse NAT', 'restore-options-v2')
+   'lfu-bb-auenboeden', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LfU-Klasse NAT', 'restore-options-v2'),
+  -- Phase C4 (decision-memo-restore.md R1–R3, built 2026-12-14): facts shown with
+  -- the restore options, and the forest share Waldumbau now reads.
+  ('moor_bfap_naturalness', 'Peat soil naturalness, dominant in the cell (LfU INAT 1–5)',
+   'Naturnähe des Moorbodens, vorherrschende Klasse (LfU, INAT 1–5)',
+   'lfu-bb-moor-bfap', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LfU-Klasse INAT', 'restore-options-v3'),
+  ('moor_bfap_carbon_class', 'Peat soil carbon-stock class, dominant in the cell (LfU ICPL 1–5)',
+   'Kohlenstoffspeicher des Moorbodens, vorherrschende Klasse (LfU, ICPL 1–5)',
+   'lfu-bb-moor-bfap', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LfU-Klasse ICPL', 'restore-options-v3'),
+  ('erosion_water_class', 'Potential water erosion hazard, dominant level in the cell (LBGR, RxKxSxL, 0–6)',
+   'Mögliche Wassererosionsgefährdung ohne Bodenbedeckung, vorherrschende Stufe (LBGR, 0–6)',
+   'lbgr-bb-erosion', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LBGR-Stufe Wasser', 'restore-options-v3'),
+  ('erosion_wind_class', 'Potential wind erosion hazard, dominant level in the cell (LBGR, 0–5)',
+   'Mögliche Winderosionsgefährdung ohne Bodenbedeckung, vorherrschende Stufe (LBGR, 0–5)',
+   'lbgr-bb-erosion', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LBGR-Stufe Wind', 'restore-options-v3'),
+  ('forest_lfb_share', 'Share of the cell in the LFB forest areas (Waldflächen and other forestry areas)',
+   'Flächenanteil Forstfläche des LFB (Wald nach § 2 LWaldG oder sonstige Betriebsfläche)',
+   'lfb-bb-waldflaechen', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'Flächenanteil', 'restore-options-v3')
 ON CONFLICT (id) DO UPDATE SET
   name_en = EXCLUDED.name_en, name_de = EXCLUDED.name_de, source_id = EXCLUDED.source_id,
   direction = EXCLUDED.direction, weight = EXCLUDED.weight, is_hard_constraint = EXCLUDED.is_hard_constraint,
@@ -50,7 +67,8 @@ ON CONFLICT (id) DO UPDATE SET
 -- The two LfU classes are categories (1 = most carbon / most natural), not
 -- quantities: they are named, never averaged or compared as numbers.
 UPDATE criterion_definition SET is_category = true
-WHERE id IN ('floodplain_soil_carbon_class', 'floodplain_soil_naturalness');
+WHERE id IN ('floodplain_soil_carbon_class', 'floodplain_soil_naturalness',
+             'moor_bfap_naturalness', 'moor_bfap_carbon_class', 'erosion_water_class', 'erosion_wind_class');
 
 -- Retired with water-arcegmo-v1 (2026-09-25): the restore approximation and the
 -- regional wet-peatland reference it read. The owner decided water under
@@ -62,3 +80,9 @@ DELETE FROM outcome_method WHERE method_version = 'water-arcegmo-v1';
 DELETE FROM criterion_value WHERE criterion_id LIKE 'water\_wet\_ref%';
 DELETE FROM staging.raw_sample WHERE criterion_id LIKE 'water\_wet\_ref%';
 DELETE FROM criterion_definition WHERE id LIKE 'water\_wet\_ref%';
+
+-- Retired with afforestation-carbon-nir2026-v1 (2026-12-14): v2 adds mineral soil
+-- and dead wood as their own metrics, after the column question of NIR 2026
+-- Tables 373/375 was settled in the German edition (scoring-criteria.md §4.7).
+DELETE FROM outcome WHERE method_version = 'afforestation-carbon-nir2026-v1';
+DELETE FROM outcome_method WHERE method_version = 'afforestation-carbon-nir2026-v1';

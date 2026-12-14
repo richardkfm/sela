@@ -102,15 +102,25 @@ for (const id of ["cropland_to_grassland", "afforestation"] as const) {
   });
 }
 
-test("forest conversion applies on CORINE 312 only, not on mixed forest 313 (K4)", () => {
-  assert.equal(finding("forest_conversion", [cv("pv_land_cover", 312)]).status, "applies");
-  assert.equal(finding("forest_conversion", [cv("pv_land_cover", 313)]).status, "not_applicable");
+const lfb = (share: number) => cv("forest_lfb_share", share);
+
+test("forest conversion applies on CORINE 312 confirmed by the LFB forest areas on half the cell (K4, C4)", () => {
+  assert.equal(finding("forest_conversion", [cv("pv_land_cover", 312), lfb(0.5)]).status, "applies");
+  assert.deepEqual(
+    finding("forest_conversion", [cv("pv_land_cover", 312), lfb(0.9)]).inputs.map((v) => v.criterionId),
+    ["pv_land_cover", "forest_lfb_share"],
+  );
+  const notForest = finding("forest_conversion", [cv("pv_land_cover", 312), lfb(0.49)]);
+  assert.equal(notForest.status, "not_applicable");
+  assert.match(notForest.reasonDe!, /Forstgrunddaten/);
+  assert.equal(finding("forest_conversion", [cv("pv_land_cover", 312)]).status, "not_checked");
+  assert.equal(finding("forest_conversion", [cv("pv_land_cover", 313), lfb(1)]).status, "not_applicable");
   assert.equal(finding("forest_conversion", []).status, "not_checked");
-  assert.equal(finding("forest_conversion", [cv("pv_land_cover", 312)], SN).status, "not_checked");
+  assert.equal(finding("forest_conversion", [cv("pv_land_cover", 312), lfb(1)], SN).status, "not_checked");
 });
 
 test("conifers on peat: rewetting and forest conversion both apply (K4b), unranked", () => {
-  const values = [cv("pv_land_cover", 312), cv("peat_share", 0.4), cv("peat_organic_unassessed_share", 0)];
+  const values = [cv("pv_land_cover", 312), lfb(1), cv("peat_share", 0.4), cv("peat_organic_unassessed_share", 0)];
   const applying = findRestoreOptions(values, BB).filter((f) => f.finding.status === "applies").map((f) => f.option.id);
   assert.deepEqual(applying, ["peat_rewetting", "forest_conversion"]);
 });
@@ -131,10 +141,27 @@ test("floodplain applies on any share of either LfU dataset (K5, K6) and carries
   assert.equal(finding("floodplain", [cv("floodplain_uesg_share", 0.5)], SN).status, "not_checked");
 });
 
+test("facts join an applying finding and never change its status (C4)", () => {
+  const peatFacts = [cv("moor_bfap_naturalness", 3), cv("moor_bfap_carbon_class", 2)];
+  const peat = rewetting([cv("peat_share", 0.6), ...peatFacts]);
+  assert.equal(peat.status, "applies");
+  assert.deepEqual(peat.inputs.map((v) => v.criterionId), ["peat_share", "moor_bfap_naturalness", "moor_bfap_carbon_class"]);
+  assert.equal(rewetting([cv("peat_share", 0), cv("peat_organic_unassessed_share", 0), ...peatFacts]).inputs.length, 2);
+  const erosion = [cv("erosion_water_class", 4), cv("erosion_wind_class", 2)];
+  for (const id of ["cropland_to_grassland", "afforestation"] as const) {
+    const f = finding(id, [arable(), ...mineral(), ...erosion]);
+    assert.equal(f.status, "applies");
+    assert.deepEqual(f.inputs.slice(-2).map((v) => v.criterionId), ["erosion_water_class", "erosion_wind_class"]);
+    assert.equal(finding(id, [cv("agripv_farmland", 2), ...erosion]).inputs.length, 1);
+  }
+});
+
 test("every finding re-derives from its own inputs — the unit page prints the reason that way", () => {
   const cells: CriterionValue[][] = [
     [arable(), ...mineral(), cv("pv_land_cover", 211), cv("floodplain_uesg_share", 0), cv("floodplain_soil_share", 0)],
-    [arable(), cv("peat_share", 0.3), cv("peat_organic_unassessed_share", 0), cv("pv_land_cover", 312)],
+    [arable(), cv("peat_share", 0.3), cv("peat_organic_unassessed_share", 0), cv("pv_land_cover", 312), lfb(0.8),
+     cv("moor_bfap_naturalness", 4)],
+    [arable(), ...mineral(), cv("erosion_water_class", 6), cv("erosion_wind_class", 0), cv("pv_land_cover", 312), lfb(0.1)],
     [arable(), cv("peat_share", 0), cv("peat_organic_unassessed_share", 0.1), cv("floodplain_soil_share", 0.2)],
     [cv("agripv_farmland", 0), ...mineral(), cv("pv_land_cover", 231), cv("floodplain_uesg_share", 0.4), cv("floodplain_soil_share", 0)],
     [],

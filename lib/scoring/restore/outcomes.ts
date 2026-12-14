@@ -1,9 +1,10 @@
 // The outcomes of the restoration options decided in Phase C2/C3
 // (docs/domain/decision-memo-restore.md R2, R3; decision-memo-restore-options.md
-// W1–W3, decided 2026-12-14). Three cited methods, each one metric:
+// W1–W3, decided 2026-12-14). Three cited methods:
 //
 //   mineral-soil-carbon-nir2026-v1   cropland → extensive grassland, soil carbon (R2)
-//   afforestation-carbon-nir2026-v1  afforestation, biomass carbon only (R3, W3)
+//   afforestation-carbon-nir2026-v2  afforestation: biomass, mineral soil and dead wood carbon,
+//                                    three metrics never summed (R3, W3; C4, 2026-12-14)
 //   restore-landuse-v1               arable land leaving crop production (R2, W2)
 //
 // All three are differences to continued arable use, as the inventory factors
@@ -51,6 +52,24 @@ export const RESTORE_OUTCOME_FACTORS = {
     unit: "%",
     citation: `${NIR_2026}, Tabelle 369: RMSE der Emissionsfaktoren 23–46 %; das obere Ende als Band (W3)`,
   },
+  afforestationMineralSoil: {
+    value: 1.161,
+    unit: "t C/ha·a",
+    citation:
+      `${NIR_2026}, Tabelle 375, S. 705 (deutsche Ausgabe S. 717): Spalte 4.A.2.1 Acker → Wald, Mineralböden ` +
+      "einschließlich Streu, 2024 (2023: 1,156). Die deutsche Ausgabe beschriftet 4.A.2.2 als Grünland → Wald und " +
+      "klärt so die doppelte Kopfzeile der englischen. Keine Unsicherheitsangabe im Inventar.",
+  },
+  afforestationDeadWood: {
+    value: 0.113,
+    unit: "t C/ha·a",
+    citation: `${NIR_2026}, Tabelle 360, S. 677 (deutsche Ausgabe S. 689): Totholz auf Neuwaldflächen, 2018–2024`,
+  },
+  afforestationDeadWoodUncertaintyPct: {
+    value: 117.84,
+    unit: "%",
+    citation: `${NIR_2026}, Tabelle 371, S. 700: RMSE für Totholz auf Aufforstungsflächen 2012–2017, der jüngste Zeitraum`,
+  },
 } as const satisfies Record<string, CitedFactor>;
 
 function removal(tC: number, uncertaintyPct: number): Span {
@@ -66,6 +85,12 @@ export const GRASSLAND_SOIL_CARBON_SPAN = removal(
 export const AFFORESTATION_BIOMASS_SPAN = removal(
   RESTORE_OUTCOME_FACTORS.afforestationBiomass.value,
   RESTORE_OUTCOME_FACTORS.afforestationBiomassUncertaintyPct.value,
+);
+/** No range: the inventory gives none for this factor, and sela does not invent one. */
+export const AFFORESTATION_MINERAL_SOIL_VALUE = -RESTORE_OUTCOME_FACTORS.afforestationMineralSoil.value * C_TO_CO2;
+export const AFFORESTATION_DEAD_WOOD_SPAN = removal(
+  RESTORE_OUTCOME_FACTORS.afforestationDeadWood.value,
+  RESTORE_OUTCOME_FACTORS.afforestationDeadWoodUncertaintyPct.value,
 );
 
 const IS_DEVELOP = (s: Scenario) => s.startsWith("develop_");
@@ -122,7 +147,7 @@ export const MINERAL_SOIL_CARBON_METHOD: OutcomeMethod = {
     baseline: "status quo and preserve = 0: the factor is a difference to continued cropland (W1)",
     landType: "agripv_farmland = Ackerland (AL ≥ half the cell), peat_share = 0, peat_organic_unassessed_share = 0 (K1, K2)",
     perHectare: "per hectare of cell: the rule reads the dominant category, so the whole cell is treated as arable",
-    afforestation: "not modelled until the CRF tables for mineral soil are checked (W3)",
+    afforestation: "afforestation-carbon-nir2026-v2 uses its own cropland → forest mineral-soil factor",
   },
   metrics: [
     {
@@ -146,31 +171,43 @@ export const mineralSoilCarbonOutcomes = arableDifference(
   "low",
 );
 
-// --- afforestation-carbon-nir2026-v1 ----------------------------------------
+// --- afforestation-carbon-nir2026-v2 ----------------------------------------
+// Three pools, three metrics, never summed (owner's choice of 2026-12-14): each
+// carries its own source, period and uncertainty, and they do not share one.
 
-export const AFFORESTATION_CARBON_METHOD_VERSION = "afforestation-carbon-nir2026-v1";
+export const AFFORESTATION_CARBON_METHOD_VERSION = "afforestation-carbon-nir2026-v2";
 export const FOREST_BIOMASS_CARBON_CHANGE = "forest_biomass_carbon_change";
+export const FOREST_MINERAL_SOIL_CARBON_CHANGE = "forest_mineral_soil_carbon_change";
+export const FOREST_DEAD_WOOD_CARBON_CHANGE = "forest_dead_wood_carbon_change";
 
 export const AFFORESTATION_CARBON_METHOD: OutcomeMethod = {
   methodVersion: AFFORESTATION_CARBON_METHOD_VERSION,
   dimension: "climate",
-  nameDe: "Erstaufforstung: Kohlenstoff in der Biomasse (bundesweiter Inventarwert)",
-  nameEn: "Afforestation: biomass carbon (German inventory rate)",
-  citation: `${NIR_2026}, Tabellen 351 und 369, S. 666.`,
+  nameDe: "Erstaufforstung: Kohlenstoff in Biomasse, Mineralboden und Totholz (bundesweite Inventarwerte)",
+  nameEn: "Afforestation: carbon in biomass, mineral soil and dead wood (German inventory rates)",
+  citation: `${NIR_2026}, Tabellen 351, 360, 369, 371 und 375, S. 666–705.`,
   descriptionDe:
-    "Wie viel Kohlenstoff junger Wald auf früherem Acker in seiner Biomasse bindet: der bundesweite Mittelwert des " +
-    "deutschen Treibhausgasinventars über alle Baumarten, 3,22 t C/ha·a (2,67 ober- und 0,55 unterirdisch, " +
-    "2013–2024) in der 20-jährigen Übergangszeit, umgerechnet in t CO₂ (negativ = Aufnahme). Das Band nimmt das " +
-    "obere Ende der Inventar-Unsicherheit (±46 %). Ob Wald auf Brandenburgs trockenen Sanden langsamer wächst, ist " +
-    "nicht geprüft. Bodenkohlenstoff und Totholz sind noch nicht modelliert, bis die CRF-Tabellen geprüft sind. " +
-    "Ist-Zustand und Erhalt sind 0, weil der Wert schon der Unterschied zur weiteren Ackernutzung ist.",
+    "Wie viel Kohlenstoff junger Wald auf früherem Acker bindet, getrennt nach drei Speichern, jeweils als " +
+    "bundesweiter Mittelwert des deutschen Treibhausgasinventars und umgerechnet in t CO₂ (negativ = Aufnahme). " +
+    "Biomasse: 3,22 t C/ha·a über alle Baumarten (2013–2024), Band ±46 % (oberes Ende der Inventar-Unsicherheit). " +
+    "Mineralboden einschließlich Streu: 1,161 t C/ha·a für Acker → Wald (2024); das Inventar gibt dafür keine " +
+    "Unsicherheit an, sela zeigt daher keine Spanne. Totholz: 0,113 t C/ha·a (2018–2024), Band ±117,84 %, so dass " +
+    "auch ein kleiner Verlust im Band liegt. Die drei Werte werden nicht zusammengezählt, weil sie aus verschiedenen " +
+    "Zeiträumen stammen und verschieden unsicher sind. Ob Wald auf Brandenburgs trockenen Sanden langsamer wächst, " +
+    "ist nicht geprüft. Ist-Zustand und Erhalt sind 0, weil die Werte schon der Unterschied zur weiteren Ackernutzung sind.",
   parameters: {
     ...RESTORE_OUTCOME_FACTORS,
     conversion: "t C × 44/12 = t CO₂; sign: negative = removal",
-    span: AFFORESTATION_BIOMASS_SPAN,
+    biomassSpan: AFFORESTATION_BIOMASS_SPAN,
+    mineralSoilValue: AFFORESTATION_MINERAL_SOIL_VALUE,
+    deadWoodSpan: AFFORESTATION_DEAD_WOOD_SPAN,
     baseline: "status quo and preserve = 0 (W1)",
     landType: "as mineral-soil-carbon-nir2026-v1 (K3)",
-    notUsed: "mineral soil 1.16 and dead wood 0.1 t C/ha·a (NIR 2026 Tables 372–375): headers ambiguous, CRF check pending",
+    columns:
+      "NIR 2026 Tables 373/375: the English edition prints 'Cropland converted to Forest Land' over both 4.A.2.1 and " +
+      "4.A.2.2; the German edition labels 4.A.2.2 'Grassland converted to Forest Land', so 4.A.2.1 is cropland (checked 2026-12-14)",
+    litter: "reported IE (included in mineral soil), NIR 2026 Table 374 and §6.4.2.4.2",
+    notSummed: "three pools with different periods and uncertainties — never added up (owner, 2026-12-14)",
     context: "forest remaining forest is a net source in Germany (NIR 2026 Table 350, 2024: −0.06 t C/ha) — shown beside the option",
   },
   metrics: [
@@ -182,18 +219,40 @@ export const AFFORESTATION_CARBON_METHOD: OutcomeMethod = {
       siteAggregation: "sum_per_ha",
       rangeDe: "oberes Ende der Inventar-Unsicherheit (±46 %)",
     },
+    {
+      metric: FOREST_MINERAL_SOIL_CARBON_CHANGE,
+      labelDe: "Kohlenstoff im Mineralboden (mit Streu) gegenüber weiterer Ackernutzung (bundesweiter Wert 2024)",
+      unit: BALANCE_UNIT,
+      notApplicableDe: NOT_ARABLE_MINERAL_DE,
+      siteAggregation: "sum_per_ha",
+      rangeDe: "keine Spanne: das Inventar gibt für diesen Wert keine Unsicherheit an",
+    },
+    {
+      metric: FOREST_DEAD_WOOD_CARBON_CHANGE,
+      labelDe: "Kohlenstoff im Totholz gegenüber weiterer Ackernutzung (bundesweiter Mittelwert)",
+      unit: BALANCE_UNIT,
+      notApplicableDe: NOT_ARABLE_MINERAL_DE,
+      siteAggregation: "sum_per_ha",
+      rangeDe: "Inventar-Unsicherheit für Totholz auf Aufforstungsflächen (±117,84 %)",
+    },
   ],
 };
 
 export const AFFORESTATION_CARBON_CRITERIA = ARABLE_CRITERIA;
 
-export const afforestationCarbonOutcomes = arableDifference(
-  FOREST_BIOMASS_CARBON_CHANGE,
-  "afforestation",
-  { ...AFFORESTATION_BIOMASS_SPAN, unit: BALANCE_UNIT, confidence: "low" },
-  BALANCE_UNIT,
-  "low",
-);
+const afforestationPools = [
+  arableDifference(FOREST_BIOMASS_CARBON_CHANGE, "afforestation", { ...AFFORESTATION_BIOMASS_SPAN, unit: BALANCE_UNIT, confidence: "low" }, BALANCE_UNIT, "low"),
+  arableDifference(FOREST_MINERAL_SOIL_CARBON_CHANGE, "afforestation", { value: AFFORESTATION_MINERAL_SOIL_VALUE, unit: BALANCE_UNIT, confidence: "low" }, BALANCE_UNIT, "low"),
+  arableDifference(FOREST_DEAD_WOOD_CARBON_CHANGE, "afforestation", { ...AFFORESTATION_DEAD_WOOD_SPAN, unit: BALANCE_UNIT, confidence: "low" }, BALANCE_UNIT, "low"),
+];
+
+export function afforestationCarbonOutcomes(
+  scenario: Scenario,
+  values: readonly CriterionValue[],
+  restoreOption: RestoreOptionId | null,
+): MetricOutcome[] {
+  return afforestationPools.flatMap((pool) => pool(scenario, values, restoreOption));
+}
 
 // --- restore-landuse-v1 ------------------------------------------------------
 

@@ -17,6 +17,7 @@ import {
   comparisonMethodVersions,
   describeOutcomeCell,
   formatOutcomeNumber,
+  formatOutcomeRange,
 } from "../outcome-display";
 import { PEAT_CLIMATE_METHOD, PEAT_CLIMATE_METHOD_VERSION } from "../nature/peat-climate";
 import { WATER_METHOD_VERSION } from "../nature/water";
@@ -165,4 +166,12 @@ test("restore becomes one column per option, in catalogue order, each with its o
 test("without options restore stays one column (the fixture, or no option on the cell)", () => {
   assert.deepEqual(comparisonColumns([]).map((c) => c.key), [...SCENARIOS]);
   assert.equal(columnKey("restore", null), "restore");
+});
+
+test("a range that crosses zero reads with one precision and a sign on the upper end (C4 dead wood)", () => {
+  const u = "t CO₂-Äq./ha·a";
+  assert.equal(formatOutcomeRange(-0.9026, 0.0739, u), "−0,90 bis +0,07");
+  assert.equal(formatOutcomeRange(-17.24, -6.38, u), "−17 bis −6,4");
+  assert.equal(formatOutcomeRange(-4.257, -4.257, u), null);
+  assert.equal(formatOutcomeRange(-12, 3, "MWh/ha·a"), "−12 bis +3");
 });

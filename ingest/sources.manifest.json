@@ -346,6 +346,61 @@
         "pinnedLastModified": "Mon, 25 Mar 2024 05:48:20 GMT",
         "$comment": "Phase C2/C4, docs/domain/decision-memo-restore.md R4/R7 (decided 2026-12-10) and decision-memo-restore-options.md K5–K7, W5 (decided 2026-12-14). Licence read in the archive's own documentation: 'Datenlizenz – Deutschland Namensnennung Version 2.0', 'Daten LfU BB' plus Stand der Daten. Shapefile BOD_auenboeden_alle, 428 779 polygons in four themes (QUELLE), EPSG:25833, fachlicher Stand 18.01.2019. Pinned from the file fetched and read on 2026-12-14 (sha256 8593907ae479db630dca678044a50157b5532a2bdf85d1b745e2d0da63df0ef9)."
       }
+    },
+    "lfu-bb-moor-bfap": {
+      "status": "confirmed",
+      "docRow": "LfU Brandenburg Moorböden mit besonderer Funktionsausprägung aus Sicht des Bodenschutzes",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "single-file",
+        "url": "https://data.geobasis-bb.de/geofachdaten/Boden/moor_bfap.zip",
+        "filename": "moor_bfap.zip",
+        "pinnedBytes": 50902979,
+        "pinnedLastModified": "Tue, 14 Feb 2023 10:53:37 GMT",
+        "$comment": "Phase C4, docs/domain/decision-memo-restore.md R1/R7 (decided 2026-12-10); owner's instruction of 2026-12-14 to build the rest of C4 on the recommendations. Licence read in the archive's own documentation (Stand 04.04.2022): 'Datenlizenz – Deutschland Namensnennung Version 2.0', 'Daten des Landesamtes für Umwelt' or 'Daten LfU BB' plus Stand der Daten (fachlich 18.03.2022). Moor_bfap_fl: 86 037 polygons, EPSG:25833 with a height component; INAT (Naturnähe) and ICPL (C-Speicher) classes 1–5, -999 Ausfallwert. Pinned from the file fetched and read on 2026-12-14 (sha256 823b89f39b32dcc74452e45161acd72d6735dfb36a8452dbc321dbc8dcd6110f)."
+      }
+    },
+    "lbgr-bb-erosion": {
+      "status": "confirmed",
+      "docRow": "LBGR Brandenburg Bodenerosionsgefährdung (INSPIRE-WCS)",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "wcs",
+        "endpoint": "https://inspire.brandenburg.de/services/so_boerosion_wcs",
+        "crs": 25833,
+        "sampleResolution": 10,
+        "tileSize": 10000,
+        "coverages": [
+          {
+            "id": "so_risklevelswatererosion_rksl",
+            "nativeResolution": 5
+          },
+          {
+            "id": "so_risklevelswinderosion",
+            "nativeResolution": 2
+          }
+        ],
+        "bbox": [
+          250150,
+          5690470,
+          483780,
+          5935140
+        ],
+        "$comment": "Phase C4, docs/domain/decision-memo-restore.md R2/R7 (decided 2026-12-10); owner's choice of 2026-12-14: the dominant class per cell as a fact. Licence read in the service's GetCapabilities AccessConstraints and the metadata records (geoportal.brandenburg.de fileid 8e31cc42-65d1-4859-9f70-6d6cfe87b9b2, bd383864-c743-4b71-8c2f-2547ead7e241; originals 8951db57-…, 01226dbf-…): dl-de/by-2-0, '© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg (LBGR)'. Potential hazard on agricultural land without cultivation or cover. Water (RxKxSxL, DIN 19708, 5 m) levels 0–6; wind (DIN 19706 and Funk et al. 2023, 2 m) levels 0–5. NoData -9999; the wind coverage also carries the value 15, which no legend or record explains — treated as no class. Sampled at 10 m by the server (nearest neighbour, checked 2026-12-14); bbox = Land Brandenburg in EPSG:25833 from the coverage descriptions, used only when the region has no committed boundary."
+      }
+    },
+    "lfb-bb-waldflaechen": {
+      "status": "confirmed",
+      "docRow": "LFB Forstgrunddaten des Landes Brandenburg: Waldflächen",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "single-file",
+        "url": "https://www.brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml",
+        "filename": "ifgk_wld_25833.gml",
+        "pinnedBytes": 136750023,
+        "pinnedLastModified": "Thu, 12 Feb 2026 14:23:10 GMT",
+        "$comment": "Phase C4, docs/domain/decision-memo-restore.md R3/R7 (decided 2026-12-10); owner's choice of 2026-12-14: Waldumbau only where the LFB forest area confirms CLC 312. Licence read in the metadata record (geoportal.brandenburg.de fileid C071BF46-BA79-444F-82DC-683104DCDCD9, date 2026-10-28): 'Datenlizenz Deutschland Namensnennung 2.0', 'Quellenvermerk: Landesbetrieb Forst Brandenburg'; 1:5 000. 'Waldflächen nach §2 LWaldG sowie die sonstigen Betriebsflächen (kein Wald im Sinne §2 LWaldG)' — the INSPIRE GML codes all 62 637 objects as HILUCS 1_2_Forestry and does not separate the two. Pinned from the file fetched and read on 2026-12-14 (sha256 7215582374d9c8ec95a4b6ce0f04ea4bc55a5331cada679f70e0e3fbbdb1abab)."
+      }
     }
   }
 }

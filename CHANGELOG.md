@@ -25,6 +25,46 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — Restore: peat and erosion facts, Waldumbau narrowed, afforestation in three pools (Phase C4, `restore-options-v3`, 2026-12-14)
+
+The owner asked to *"Mach weiter mit dem Rest von C4"* and chose to build on the recommendations:
+narrow Waldumbau by the LFB forest areas, show the dominant erosion class as a fact, and show the CRF
+pools as separate figures. Details, Uckermark counts and the choices for review are in
+`docs/domain/scoring-criteria.md` §4.7. The evidence is in `docs/domain/evidence/2026-12-14-restore-c4/`.
+
+- **Sources confirmed** (`docs/data/sources.md` §2.18): `lfu-bb-moor-bfap`, `lbgr-bb-erosion` and
+  `lfb-bb-waldflaechen` in the manifest and the source seed. The gate now stands open for eighteen
+  rows. `ingest/01_fetch.sh` has a new fetch kind, `wcs` (tiled `GetCoverage`, merged GeoTIFF,
+  provenance with sha256).
+- **Ingest:** `ingest/real/18d_restore_context_sources.sh` and `20e_sample_restore_context.sql`
+  write five criteria: `moor_bfap_naturalness`, `moor_bfap_carbon_class`, `erosion_water_class`,
+  `erosion_wind_class` (all confidence low) and `forest_lfb_share`.
+- **Catalogue `restore-options-v3`** (`lib/scoring/restore/options.ts`): the peat classes join an
+  applying rewetting finding, and the erosion levels join an applying grassland or afforestation
+  finding, as facts (`withFacts`). Neither changes a status. Each carries a cited context text.
+- **Outcome method `afforestation-carbon-nir2026-v2`** (`lib/scoring/restore/outcomes.ts`): biomass,
+  mineral soil (NIR Table 375, no range) and dead wood (Table 360, a band that crosses zero) as three
+  metrics, never summed.
+- **Labels** (`lib/scoring/format-value.ts`): LfU naturalness and carbon classes in words with t/ha
+  bounds; erosion levels with their scale.
+- **Tests:** the LFB rule, facts that leave a status unchanged, and the three pools.
+
+### Changed — Restore (`restore-options-v3`)
+
+- **`forest_conversion` (Waldumbau)** applies only where CLC 312 dominates **and** the LFB forest
+  areas cover at least half the cell. Without LFB data it is *nicht geprüft*. Uckermark: 16 711
+  cells instead of 17 363.
+- **`afforestation-carbon-nir2026-v1` is retired.** Its rows are deleted in
+  `ingest/real/seed_nature_criteria.sql`. Its *"Bodenkohlenstoff und Totholz"* gap is closed.
+- The erosion gap now reads *"Vermiedene Erosion"*: the hazard is shown, the avoided loss is not.
+- **A range that crosses zero** reads with one precision for both ends and a sign on the upper end
+  (*"−0,90 bis +0,07"*, not *"−0,9 bis 0,074"*), on the cell and site screens
+  (`formatOutcomeRange` in `lib/scoring/outcome-display.ts`).
+- The LBGR erosion attribution no longer carries its own *"(Daten geändert)"*, because the screens
+  append the change notice.
+- ADR-0013 note, the memo status, the roadmap (C4 done), `CLAUDE.md` §1 and
+  `ingest/real/README.md` (rows 18d and 20e).
+
 ### Added — Restore: four more options with outcomes (Phases C2 and C3, `restore-options-v2`, 2026-12-14)
 
 The owner asked to *"bau C2 und C3 in einem Schritt"* after deciding K1–K8 and W1–W5 of

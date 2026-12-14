@@ -18,7 +18,7 @@
 //    same cells; otherwise two totals over different land would be subtracted.
 
 import type { OutcomeMetricInfo } from "./nature/method";
-import { formatOutcomeNumber, formatOutcomeUnit } from "./outcome-display";
+import { formatOutcomeNumber, formatOutcomeRange, formatOutcomeUnit } from "./outcome-display";
 import type { Confidence, OutcomeRow, SuitabilityVerdictLabel, Technology } from "./types";
 
 const TOTAL_UNIT: Readonly<Record<string, string>> = {
@@ -181,9 +181,8 @@ export function describeSiteTotal(total: SiteTotal, baseline: SiteTotal | null, 
   }
   const { unit } = total;
   const hasRange = total.low !== null && total.high !== null;
-  const lowText = hasRange ? formatOutcomeNumber(total.low!, unit) : null;
-  const highText = hasRange ? formatOutcomeNumber(total.high!, unit) : null;
-  const showRange = hasRange && lowText !== highText;
+  const rangeText = hasRange ? formatOutcomeRange(total.low!, total.high!, unit) : null;
+  const showRange = rangeText !== null;
 
   let deltaText: string | null = null;
   if (
@@ -202,7 +201,7 @@ export function describeSiteTotal(total: SiteTotal, baseline: SiteTotal | null, 
 
   return {
     kind: "value",
-    valueText: showRange ? withUnit(`${lowText} bis ${highText}`, unit) : withUnit(formatOutcomeNumber(total.value!, unit), unit),
+    valueText: rangeText !== null ? withUnit(rangeText, unit) : withUnit(formatOutcomeNumber(total.value!, unit), unit),
     centralText: showRange ? `Mittel ${formatOutcomeNumber(total.value!, unit)}` : null,
     confidence: total.confidence,
     deltaText,

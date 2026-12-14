@@ -53,6 +53,28 @@ export function formatOutcomeNumber(value: number, unit: string | null): string 
   return /^−0([,.]0*)?$/.test(text) ? text.slice(1) : text;
 }
 
+/**
+ * A range "low bis high", or null where both ends read the same. A range that
+ * crosses zero (dead wood under afforestation: −0.90 to +0.07) gets one number of
+ * decimals for both ends, two significant digits on the larger end, and a "+" on
+ * the upper end, so neither end reads more precise than the other and the sign
+ * change is visible.
+ */
+export function formatOutcomeRange(low: number, high: number, unit: string | null): string | null {
+  let lowText = formatOutcomeNumber(low, unit);
+  let highText = formatOutcomeNumber(high, unit);
+  if (low < 0 && high > 0) {
+    if (!(unit && WHOLE_UNITS.has(unit))) {
+      const decimals = Math.max(0, 1 - Math.floor(Math.log10(Math.max(-low, high))));
+      const fixed = new Intl.NumberFormat("de-DE", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      lowText = fixed.format(low).replace("-", "−");
+      highText = fixed.format(high);
+    }
+    highText = `+${highText}`;
+  }
+  return lowText === highText ? null : `${lowText} bis ${highText}`;
+}
+
 export function formatOutcomeUnit(unit: string | null): string {
   if (unit === null) return "";
   return unit === "%nFK" ? "% nFK" : unit;
@@ -100,9 +122,8 @@ export function describeOutcomeCell(
   const value = outcome.value!;
   const { unit } = outcome;
   const hasRange = outcome.valueLow !== null && outcome.valueHigh !== null;
-  const low = hasRange ? formatOutcomeNumber(outcome.valueLow!, unit) : null;
-  const high = hasRange ? formatOutcomeNumber(outcome.valueHigh!, unit) : null;
-  const showRange = hasRange && low !== high;
+  const rangeText = hasRange ? formatOutcomeRange(outcome.valueLow!, outcome.valueHigh!, unit) : null;
+  const showRange = rangeText !== null;
 
   let deltaText: string | null = null;
   if (baseline && outcome.scenario !== "status_quo") {
@@ -116,7 +137,7 @@ export function describeOutcomeCell(
 
   return {
     kind: "value",
-    valueText: showRange ? withUnit(`${low} bis ${high}`, unit) : withUnit(formatOutcomeNumber(value, unit), unit),
+    valueText: rangeText !== null ? withUnit(rangeText, unit) : withUnit(formatOutcomeNumber(value, unit), unit),
     centralText: showRange ? `Mittel ${formatOutcomeNumber(value, unit)}` : null,
     // A modelled row always has one (0002_domain_schema.sql, outcome CHECK).
     confidence: outcome.confidence!,

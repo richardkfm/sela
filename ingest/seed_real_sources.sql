@@ -256,6 +256,51 @@ INSERT INTO source (
     'Daten des Landesamtes für Umwelt Brandenburg, Böden in der Aue, Stand 18.01.2019, dl-de/by-2-0',
     'https://www.govdata.de/dl-de/by-2-0',
     true
+  ),
+  -- Phase C4 (decision-memo-restore.md R1–R3, R7, decided 2026-12-10; built on
+  -- the owner's instruction of 2026-12-14). Each notice as its publisher asks:
+  -- the LfU archive documentation, the LBGR service and metadata records (the
+  -- erosion classes are resampled to 10 m, so a change notice is due; the
+  -- screens append it from change_notice_required, so it is not in the text),
+  -- and the LFB metadata record's Quellenvermerk.
+  (
+    'lfu-bb-moor-bfap',
+    'Moorböden mit besonderer Funktionsausprägung aus Sicht des Bodenschutzes im Land Brandenburg',
+    'Landesamt für Umwelt Brandenburg (LfU); Bereitstellung: LGB',
+    'Fachlicher Stand 18.03.2022 (Dokumentation 04.04.2022); Teilmenge der Moorbodenkarte; Einsatzmaßstab 1:500 bis 1:3 000 000',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Boden/moor_bfap.zip',
+    'Daten des Landesamtes für Umwelt Brandenburg, Moorböden mit besonderer Funktionsausprägung, Stand 18.03.2022, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'lbgr-bb-erosion',
+    'Bodenerosionsgefährdung Brandenburg: Gefährdungsstufen Wassererosion (RxKxSxL) und Winderosion (INSPIRE-WCS)',
+    'Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg (LBGR)',
+    'Metadaten 2023-10-11; Wasser 5 m (DIN 19708), Wind 2 m (DIN 19706, Funk et al. 2023); von sela mit 10 m abgetastet',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://inspire.brandenburg.de/services/so_boerosion_wcs',
+    '© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg (LBGR), dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'lfb-bb-waldflaechen',
+    'Forstgrunddaten des Landes Brandenburg: Waldflächen (INSPIRE Existing Land Use)',
+    'Landesbetrieb Forst Brandenburg (LFB)',
+    'Datei vom 12.02.2026, Metadaten 28.10.2026; Maßstab 1:5 000; Waldflächen nach § 2 LWaldG und sonstige Betriebsflächen, nicht getrennt',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://www.brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml',
+    'Landesbetrieb Forst Brandenburg, Forstgrunddaten: Waldflächen, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
   )
 ON CONFLICT (id) DO UPDATE SET
   dataset                = EXCLUDED.dataset,

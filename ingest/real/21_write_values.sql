@@ -19,6 +19,11 @@
 --                                   from a 50 m grid)
 --   floodplain_soil_*_class low   — an LfU assessment from Bodenschätzung 1936–1954 and other maps,
 --                                   "immer zusätzlich vor Ort zu überprüfen" (decision-memo-restore-options.md §5)
+--   moor_bfap_*            low   — an LfU assessment, mostly from profiles of 1936–1990, "nur eine
+--                                   Momentaufnahme … immer vor Ort zu überprüfen" (archive documentation)
+--   erosion_*_class        low   — a potential hazard without cover or tillage, sampled at 10 m from
+--                                   a 2 m (wind) or 5 m (water) grid
+--   forest_lfb_share       medium (default) — LFB vector data, 1:5 000
 
 \set ON_ERROR_STOP on
 
@@ -28,7 +33,9 @@ SELECT rs.spatial_unit_id, rs.criterion_id, rs.source_id, rs.raw_value, rs.unit,
          WHEN rs.criterion_id = 'pv_slope' THEN 'low'
          WHEN rs.criterion_id = 'pv_land_cover' THEN CASE WHEN lc.share >= 0.5 THEN 'medium' ELSE 'low' END
          WHEN rs.criterion_id = 'agripv_farmland' THEN CASE WHEN fd.share >= 0.5 THEN 'medium' ELSE 'low' END
-         WHEN rs.criterion_id IN ('floodplain_soil_carbon_class', 'floodplain_soil_naturalness') THEN 'low'
+         WHEN rs.criterion_id IN ('floodplain_soil_carbon_class', 'floodplain_soil_naturalness',
+                                  'moor_bfap_naturalness', 'moor_bfap_carbon_class',
+                                  'erosion_water_class', 'erosion_wind_class') THEN 'low'
          ELSE 'medium'
        END,
        :'method_version'

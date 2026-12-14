@@ -86,6 +86,13 @@ Only `peat_rewetting` is in the catalogue as of this ADR. The others are added w
 Phase C2, each behind the gate. **Order is fixed by the catalogue and never by gain.** sela does not
 rank the options (memo §2, option c, not taken).
 
+**Note, 2026-12-14 (C4, `restore-options-v3`).** Two more additions, again without changing this
+decision. **Facts in a finding:** classes that describe the land without deciding the option
+(the `moor_bfap` peat classes, the LBGR erosion levels) are added to a finding's inputs only
+where it applies. The re-derivation test therefore still holds: the same inputs give the same
+status. **A second source in one rule:** `forest_conversion` reads the LFB forest share beside the
+land cover. A missing LFB value makes it *nicht geprüft*, not *trifft nicht zu*.
+
 **Note, 2026-12-14 (C2 and C3, `restore-options-v2`).** All five keys are now in the catalogue, with
 the rules decided in `docs/domain/decision-memo-restore-options.md` (K1–K8). Three things were
 added without changing this decision:

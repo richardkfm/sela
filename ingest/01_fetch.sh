@@ -213,6 +213,82 @@ case "$KIND" in
     done < "$OUT_DIR/.layers.tmp"
     rm -f "$OUT_DIR/.layers.tmp"
     ;;
+  wcs)
+    # A WCS is a service like a WFS: what is pinned is what was asked for —
+    # endpoint, coverage ids, CRS, sample resolution — and what came back is
+    # recorded per coverage (bounding box, tile count, sha256 of the merged
+    # GeoTIFF). The coverages are class rasters at 2–5 m; they are requested
+    # at `sampleResolution` with WCS 2.0 SCALEFACTOR, which the server answers
+    # by nearest-neighbour sampling (checked 2026-12-14: integer classes kept).
+    # The extent is the region's committed boundary (ingest/regions/) in the
+    # service CRS plus a margin, else the manifest's bbox for the whole Land.
+    # Fetched in square tiles, merged to one Int16 DEFLATE GeoTIFF per coverage.
+    ENDPOINT=$(q '.sources[$id].fetch.endpoint')
+    CRS=$(q '.sources[$id].fetch.crs')
+    RES=$(q '.sources[$id].fetch.sampleResolution')
+    TILE=$(q '.sources[$id].fetch.tileSize // 10000')
+    BBOX=$(q '.sources[$id].fetch.bbox | map(tostring) | join(" ")')
+    REGION_FILE="$REPO_ROOT/ingest/regions/${REGION:-}.geojson"
+    if [ -n "${REGION:-}" ] && [ -f "$REGION_FILE" ]; then
+      ogr2ogr -f GeoJSON -t_srs "EPSG:$CRS" "$OUT_DIR/.region.geojson" "$REGION_FILE"
+      BBOX=$(ogrinfo -ro -so -al "$OUT_DIR/.region.geojson" | sed -n 's/^Extent: (\([^,]*\), \([^)]*\)) - (\([^,]*\), \([^)]*\))/\1 \2 \3 \4/p')
+      rm -f "$OUT_DIR/.region.geojson"
+      echo "  extent of $REGION in EPSG:$CRS: $BBOX"
+    fi
+    # shellcheck disable=SC2086 # BBOX is four numbers
+    set -- $BBOX
+    X0=$(awk -v v="$1" -v t="$TILE" 'BEGIN{printf "%d", int((v-500)/t)*t}')
+    Y0=$(awk -v v="$2" -v t="$TILE" 'BEGIN{printf "%d", int((v-500)/t)*t}')
+    X1=$(awk -v v="$3" -v t="$TILE" 'BEGIN{x=(v+500)/t; printf "%d", (x==int(x)?x:int(x)+1)*t}')
+    Y1=$(awk -v v="$4" -v t="$TILE" 'BEGIN{y=(v+500)/t; printf "%d", (y==int(y)?y:int(y)+1)*t}')
+    q '.sources[$id].fetch.coverages[] | "\(.id) \(.nativeResolution)"' > "$OUT_DIR/.coverages.tmp"
+    while read -r coverage native; do
+      [ -n "$coverage" ] || continue
+      SCALE=$(awk -v n="$native" -v r="$RES" 'BEGIN{printf "%g", n/r}')
+      TILES="$OUT_DIR/.tiles-$coverage"
+      rm -rf "$TILES"; mkdir -p "$TILES"
+      n=0
+      x="$X0"
+      while [ "$x" -lt "$X1" ]; do
+        y="$Y0"
+        while [ "$y" -lt "$Y1" ]; do
+          part="$TILES/$x-$y.tif"
+          ok=0
+          for attempt in 1 2 3; do
+            if curl -sS --fail -o "$part.raw" \
+                 "$ENDPOINT?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=$coverage&FORMAT=image/tiff&SUBSET=x($x,$((x + TILE)))&SUBSET=y($y,$((y + TILE)))&SCALEFACTOR=$SCALE" \
+               && gdal_translate -q -of GTiff -ot Int16 -co COMPRESS=DEFLATE "$part.raw" "$part"; then
+              ok=1
+              break
+            fi
+            echo "  $coverage tile $x,$y: attempt $attempt failed" >&2
+            sleep $((attempt * 4))
+          done
+          rm -f "$part.raw"
+          if [ "$ok" -ne 1 ]; then
+            rm -rf "$TILES" "$RECORDS" "$OUT_DIR/.coverages.tmp"
+            echo "WCS coverage $coverage could not be fetched (tile $x,$y); previous files left in place." >&2
+            exit 5
+          fi
+          n=$((n + 1))
+          y=$((y + TILE))
+        done
+        x=$((x + TILE))
+      done
+      dest="$OUT_DIR/$coverage.tif"
+      gdalbuildvrt -q "$TILES/all.vrt" "$TILES"/*.tif
+      gdal_translate -q -of GTiff -ot Int16 -co COMPRESS=DEFLATE -co TILED=YES "$TILES/all.vrt" "$dest.part"
+      mv -f "$dest.part" "$dest"
+      rm -rf "$TILES"
+      echo "  $coverage: $n tiles at ${RES} m → $(basename "$dest")"
+      sha=$(sha256sum "$dest" | cut -d' ' -f1)
+      jq -n --arg f "$(basename "$dest")" --arg u "$ENDPOINT" --arg c "$coverage" --arg crs "EPSG:$CRS" \
+            --arg bbox "$X0 $Y0 $X1 $Y1" --argjson res "$RES" --argjson n "$n" \
+            --argjson b "$(wc -c < "$dest" | tr -d ' ')" --arg s "$sha" \
+            '{file:$f,url:$u,coverage:$c,crs:$crs,bbox:$bbox,sampleResolution:$res,tiles:$n,bytes:$b,sha256:$s}' >> "$RECORDS"
+    done < "$OUT_DIR/.coverages.tmp"
+    rm -f "$OUT_DIR/.coverages.tmp"
+    ;;
   *)
     echo "Unsupported fetch kind '$KIND' for '$SOURCE_ID'." >&2
     exit 3

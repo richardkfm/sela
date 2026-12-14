@@ -3,8 +3,12 @@ import { test } from "node:test";
 import { methodOutcomeRows, CITED_OUTCOME_METHODS } from "../nature";
 import {
   AFFORESTATION_BIOMASS_SPAN,
+  AFFORESTATION_DEAD_WOOD_SPAN,
+  AFFORESTATION_MINERAL_SOIL_VALUE,
   ARABLE_AREA_RELEASED,
   FOREST_BIOMASS_CARBON_CHANGE,
+  FOREST_DEAD_WOOD_CARBON_CHANGE,
+  FOREST_MINERAL_SOIL_CARBON_CHANGE,
   GRASSLAND_SOIL_CARBON_SPAN,
   MINERAL_SOIL_CARBON_CHANGE,
   afforestationCarbonOutcomes,
@@ -42,13 +46,29 @@ test("soil carbon: valued only under its own option; 0 for status quo and preser
   assert.equal(mineralSoilCarbonOutcomes("develop_pv", v, null)[0]!.result, null);
 });
 
-test("afforestation biomass: valued under afforestation only", () => {
+test("afforestation: mineral soil −4.26 without a range, dead wood −0.41 (−0.90 to +0.07) — the band may cross zero", () => {
+  close(AFFORESTATION_MINERAL_SOIL_VALUE, -4.257);
+  close(AFFORESTATION_DEAD_WOOD_SPAN.value, -0.4143);
+  close(AFFORESTATION_DEAD_WOOD_SPAN.low, -0.9026);
+  close(AFFORESTATION_DEAD_WOOD_SPAN.high, 0.0739);
+});
+
+test("afforestation: three pools as three metrics, valued under afforestation only, never summed", () => {
   const v = arableMineral();
-  const own = afforestationCarbonOutcomes("restore", v, "afforestation")[0]!;
-  assert.equal(own.metric, FOREST_BIOMASS_CARBON_CHANGE);
-  assert.ok(own.result && typeof own.result === "object");
-  close(own.result.value, AFFORESTATION_BIOMASS_SPAN.value);
-  assert.equal(afforestationCarbonOutcomes("restore", v, "cropland_to_grassland")[0]!.result, null);
+  const own = afforestationCarbonOutcomes("restore", v, "afforestation");
+  assert.deepEqual(own.map((o) => o.metric), [FOREST_BIOMASS_CARBON_CHANGE, FOREST_MINERAL_SOIL_CARBON_CHANGE, FOREST_DEAD_WOOD_CARBON_CHANGE]);
+  const [biomass, soil, deadWood] = own.map((o) => o.result);
+  assert.ok(biomass && typeof biomass === "object" && soil && typeof soil === "object" && deadWood && typeof deadWood === "object");
+  close(biomass.value, AFFORESTATION_BIOMASS_SPAN.value);
+  close(soil.value, AFFORESTATION_MINERAL_SOIL_VALUE);
+  assert.equal(soil.low, undefined);
+  assert.equal(soil.high, undefined);
+  close(deadWood.value, AFFORESTATION_DEAD_WOOD_SPAN.value);
+  for (const o of afforestationCarbonOutcomes("restore", v, "cropland_to_grassland")) assert.equal(o.result, null);
+  for (const o of afforestationCarbonOutcomes("preserve", v, null)) {
+    assert.ok(o.result && typeof o.result === "object" && o.result.value === 0);
+  }
+  for (const o of afforestationCarbonOutcomes("status_quo", [cv("agripv_farmland", 2)], null)) assert.equal(o.result, "not_applicable");
 });
 
 test("released arable area: 1 ha per ha under both arable options, 0 otherwise, not applicable off arable mineral land", () => {

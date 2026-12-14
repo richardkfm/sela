@@ -25,6 +25,35 @@ const FLOODPLAIN_NATURALNESS_DE: Readonly<Record<number, string>> = {
   5: "vollständig überprägt",
 };
 
+/** LfU, Moorböden mit besonderer Funktionsausprägung: Naturnähe (INAT), documentation §4. */
+const PEAT_NATURALNESS_DE: Readonly<Record<number, string>> = {
+  1: "naturnah",
+  2: "potenziell naturnah",
+  3: "mäßig naturnah",
+  4: "naturfern",
+  5: "vollständig überprägt",
+};
+
+/** LfU, Moorböden mit besonderer Funktionsausprägung: C-Speicher (ICPL), documentation §4. */
+const PEAT_CARBON_CLASS_DE: Readonly<Record<number, string>> = {
+  1: "extrem hoch, über 2000 t/ha",
+  2: "sehr hoch, 1000–2000 t/ha",
+  3: "hoch, 500–1000 t/ha",
+  4: "mittel, 250–500 t/ha",
+  5: "gering bis mittel, unter 250 t/ha",
+};
+
+/**
+ * LBGR erosion levels: the metadata name only the ends of each scale (water 0
+ * "keine" to 6 "extrem hohe", wind 0 "keine" to 5 "sehr hohe Gefährdung"; the WMS
+ * legend names every level, in English only), so the level is written against its
+ * scale rather than given a German name sela made up.
+ */
+const EROSION_SCALE_DE: Readonly<Record<string, string>> = {
+  erosion_water_class: "von 0 (keine) bis 6 (extrem hohe Gefährdung)",
+  erosion_wind_class: "von 0 (keine) bis 5 (sehr hohe Gefährdung)",
+};
+
 const INTEGER = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 0 });
 const ONE_DECIMAL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const TWO_DECIMALS = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -42,6 +71,16 @@ export function formatCriterionValue(criterionId: string, value: number, unit: s
     const k = Math.round(value);
     return `Klasse ${k} · ${FLOODPLAIN_NATURALNESS_DE[k] ?? "unbekannte Klasse"}`;
   }
+  if (criterionId === "moor_bfap_naturalness") {
+    const k = Math.round(value);
+    return `Klasse ${k} · ${PEAT_NATURALNESS_DE[k] ?? "unbekannte Klasse"}`;
+  }
+  if (criterionId === "moor_bfap_carbon_class") {
+    const k = Math.round(value);
+    return `Klasse ${k} · ${PEAT_CARBON_CLASS_DE[k] ?? "unbekannte Klasse"}`;
+  }
+  const erosionScale = EROSION_SCALE_DE[criterionId];
+  if (erosionScale !== undefined) return `Stufe ${Math.round(value)} ${erosionScale}`;
   switch (unit) {
     case "Flächenanteil":
       return `${INTEGER.format(value * 100)} % der Fläche`;
