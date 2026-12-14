@@ -31,6 +31,11 @@ function cv(criterionId: string, value: number): CriterionValue {
 const close = (actual: number, expected: number) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `expected ${expected}, got ${actual}`);
 
+/** The option the materialiser passes: peat_rewetting under restore, none elsewhere. */
+function optionFor(scenario: Scenario): "peat_rewetting" | null {
+  return scenario === "restore" ? "peat_rewetting" : null;
+}
+
 test("GWP100 values are the AR5 values the German inventory uses", () => {
   assert.equal(GWP100_CH4, 28);
   assert.equal(GWP100_N2O, 265);
@@ -72,7 +77,7 @@ function metric(outcomes: ReturnType<typeof peatClimateOutcomes>, name: string) 
 test("a cell the peat map checked and found empty is not_applicable, not not_modelled", () => {
   const values = [cv("peat_share", 0), cv("peat_organic_unassessed_share", 0)];
   for (const scenario of ["status_quo", "preserve", "restore"] as Scenario[]) {
-    const out = peatClimateOutcomes(scenario, values);
+    const out = peatClimateOutcomes(scenario, values, optionFor(scenario));
     assert.equal(metric(out, "peat_carbon_stock").result, "not_applicable");
     assert.equal(metric(out, "peat_ghg_balance").result, "not_applicable");
   }
@@ -93,7 +98,7 @@ test("half-peat cropland cell: drained balance scaled by share; preserve equals 
   const values = [cv("peat_share", 0.5), cv("peat_organic_unassessed_share", 0), cv("peat_carbon_stock", 300), cv("pv_land_cover", 211)];
   const sq = metric(peatClimateOutcomes("status_quo", values), "peat_ghg_balance").result;
   const pr = metric(peatClimateOutcomes("preserve", values), "peat_ghg_balance").result;
-  const re = metric(peatClimateOutcomes("restore", values), "peat_ghg_balance").result;
+  const re = metric(peatClimateOutcomes("restore", values, "peat_rewetting"), "peat_ghg_balance").result;
   assert.ok(sq && typeof sq === "object" && pr && typeof pr === "object" && re && typeof re === "object");
   close(sq.value, drainedBalance("cropland").value * 0.5);
   assert.deepEqual(pr, sq);
@@ -105,7 +110,7 @@ test("half-peat cropland cell: drained balance scaled by share; preserve equals 
 test("the carbon stock is the same in status quo, preserve and restore, and not modelled under develop", () => {
   const values = [cv("peat_share", 1), cv("peat_organic_unassessed_share", 0), cv("peat_carbon_stock", 420), cv("pv_land_cover", 231)];
   for (const scenario of ["status_quo", "preserve", "restore"] as Scenario[]) {
-    assert.deepEqual(metric(peatClimateOutcomes(scenario, values), "peat_carbon_stock").result, {
+    assert.deepEqual(metric(peatClimateOutcomes(scenario, values, optionFor(scenario)), "peat_carbon_stock").result, {
       value: 420,
       unit: "t C/ha",
       confidence: "medium",
@@ -136,12 +141,12 @@ test("water without a model value is not modelled", () => {
 
 test("every method names each metric it writes, and each not_applicable metric has a reason", () => {
   for (const cited of CITED_OUTCOME_METHODS) {
-    const written = new Set(cited.compute("status_quo", []).map((o) => o.metric));
+    const written = new Set(cited.compute("status_quo", [], null).map((o) => o.metric));
     assert.deepEqual(new Set(cited.method.metrics.map((m) => m.metric)), written);
   }
   const values = [cv("peat_share", 0), cv("peat_organic_unassessed_share", 0)];
   const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === "peat-climate-ipcc2013-v1")!;
-  for (const o of peat.compute("status_quo", values)) {
+  for (const o of peat.compute("status_quo", values, null)) {
     if (o.result === "not_applicable") {
       assert.ok(peat.method.metrics.find((m) => m.metric === o.metric)?.notApplicableDe);
     }
@@ -151,8 +156,11 @@ test("every method names each metric it writes, and each not_applicable metric h
 test("methodOutcomeRows writes every scenario × metric, with inputs for each modelled row", () => {
   const values = [cv("peat_share", 1), cv("peat_organic_unassessed_share", 0), cv("peat_carbon_stock", 400), cv("pv_land_cover", 211)];
   const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === "peat-climate-ipcc2013-v1")!;
-  const rows = [...methodOutcomeRows(peat, [UNIT], new Map([[UNIT, values]]))];
+  const rows = [...methodOutcomeRows(peat, [UNIT], new Map([[UNIT, values]]), new Map([[UNIT, ["peat_rewetting"] as const]]))];
   assert.equal(rows.length, 6 * 2);
+  const restore = rows.filter((r) => r.row.scenario === "restore");
+  assert.ok(restore.every((r) => r.row.restoreOption === "peat_rewetting"));
+  assert.ok(rows.filter((r) => r.row.scenario !== "restore").every((r) => r.row.restoreOption === null));
   for (const { row, criterionValueIds } of rows) {
     assert.equal(row.dimension, "climate");
     if (row.status === "modelled") assert.ok(criterionValueIds.length > 0);
@@ -164,5 +172,21 @@ test("methodOutcomeRows writes every scenario × metric, with inputs for each mo
 test("methodOutcomeRows refuses inputs without a database id", () => {
   const values: CriterionValue[] = [{ ...cv("peat_carbon_stock", 1), id: undefined }];
   const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === "peat-climate-ipcc2013-v1")!;
-  assert.throws(() => [...methodOutcomeRows(peat, [UNIT], new Map([[UNIT, values]]))]);
+  assert.throws(() => [...methodOutcomeRows(peat, [UNIT], new Map([[UNIT, values]]), new Map())]);
+});
+
+test("methodOutcomeRows writes no restore rows for a unit without an applicable option (ADR-0013 §3)", () => {
+  const values = [cv("peat_share", 0), cv("peat_organic_unassessed_share", 0)];
+  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === "peat-climate-ipcc2013-v1")!;
+  const rows = [...methodOutcomeRows(peat, [UNIT], new Map([[UNIT, values]]), new Map())];
+  assert.equal(rows.length, 5 * 2);
+  assert.ok(rows.every((r) => r.row.scenario !== "restore"));
+});
+
+test("peat climate: the rewetted balance belongs to peat_rewetting only", () => {
+  const values = [cv("peat_share", 1), cv("peat_organic_unassessed_share", 0), cv("pv_land_cover", 211)];
+  const rewetted = metric(peatClimateOutcomes("restore", values, "peat_rewetting"), "peat_ghg_balance").result;
+  assert.ok(rewetted !== null && rewetted !== "not_applicable");
+  // Without an option (never called so by the materialiser) there is no rewetting to assume.
+  assert.equal(metric(peatClimateOutcomes("restore", values, null), "peat_ghg_balance").result, null);
 });

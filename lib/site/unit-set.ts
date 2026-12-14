@@ -3,6 +3,7 @@
 // table; the per-cell readings (land cover, flags) come from the same pure
 // rules the single-cell screens use, so a cell reads the same everywhere.
 
+import { listRestoreOptionsForUnits, type RestoreOptionUnitRow } from "@/lib/db/queries/restore-options";
 import { listAgripvFactsForUnits } from "@/lib/db/queries/agripv";
 import { listSources, type SourceRow } from "@/lib/db/queries/criteria";
 import { listHabitatOverlapsForUnits, regionHasHabitatData } from "@/lib/db/queries/habitat";
@@ -44,6 +45,8 @@ export interface UnitSet {
   readonly otherRegion: readonly string[];
   /** Rows of the cited outcome methods only — illustrative placeholders are not summed or compared across cells. */
   readonly outcomes: readonly OutcomeRow[];
+  /** The restoration-option findings of the cells (ADR-0013 §3); empty for the fixture or before re-materialising. */
+  readonly restoreFindings: readonly RestoreOptionUnitRow[];
   readonly sources: ReadonlyMap<string, SourceRow>;
   /** False where the region has no Biotopkataster data — then no screen claims "kein Biotop". */
   readonly hasHabitatData: boolean;
@@ -56,7 +59,7 @@ export async function loadUnitSet(ids: readonly string[]): Promise<UnitSet> {
   const basics = allBasics.filter((b) => b.pilotRegion === region);
   const otherRegion = allBasics.filter((b) => b.pilotRegion !== region).map((b) => b.id);
   const inRegion = basics.map((b) => b.id);
-  const [verdicts, values, overlaps, outcomes, municipalities, sources, habitat, hasHabitatData, agripvFacts] = await Promise.all([
+  const [verdicts, values, overlaps, outcomes, municipalities, sources, habitat, hasHabitatData, agripvFacts, restoreFindings] = await Promise.all([
     listVerdictsForUnits(inRegion, CURRENT_METHOD_VERSION),
     listCriterionValuesForUnits(inRegion),
     listProtectionOverlapsForUnits(inRegion),
@@ -66,6 +69,7 @@ export async function loadUnitSet(ids: readonly string[]): Promise<UnitSet> {
     listHabitatOverlapsForUnits(inRegion),
     region ? regionHasHabitatData(region) : Promise.resolve(false),
     listAgripvFactsForUnits(inRegion),
+    listRestoreOptionsForUnits(inRegion),
   ]);
   const factByUnit = new Map(agripvFacts.map((f) => [f.spatialUnitId, f]));
 
@@ -92,6 +96,7 @@ export async function loadUnitSet(ids: readonly string[]): Promise<UnitSet> {
     missing: ids.filter((id) => !found.has(id)),
     otherRegion,
     outcomes,
+    restoreFindings,
     sources: new Map(sources.map((s) => [s.id, s])),
     hasHabitatData,
   };

@@ -20,12 +20,13 @@ import { pilotRegionInfo } from "@/lib/pilot-region";
 import { PageShell, regionCrumbs } from "@/components/PageShell";
 import { CURRENT_METHOD_VERSION } from "@/lib/scoring/method-version";
 import { CITED_OUTCOME_METHODS } from "@/lib/scoring/nature";
-import { DIMENSION_LABEL_DE } from "@/lib/scoring/outcome-display";
+import { DIMENSION_LABEL_DE, columnKey, comparisonColumns, type ComparisonColumn } from "@/lib/scoring/outcome-display";
+import { RESTORE_OPTION_BY_ID } from "@/lib/scoring/restore/options";
 import { CATEGORY_LABEL_DE, formatShareDe } from "@/lib/scoring/protection-flags";
 import { irradiationNationalPositionDe } from "@/lib/scoring/pv-rules";
 import { HABITAT_CAVEAT_DE } from "@/lib/scoring/habitat";
 import { aggregateSiteMetric, countClasses, describeSiteTotal, type SiteCell } from "@/lib/scoring/site";
-import { SCENARIOS, TECHNOLOGIES } from "@/lib/scoring/types";
+import { SCENARIOS, TECHNOLOGIES, type RestoreOptionId } from "@/lib/scoring/types";
 import { MAX_GROUP_CELLS, MAX_SIDE_BY_SIDE, parseIds } from "@/lib/search/group";
 import { loadUnitSet, sourcesUsed } from "@/lib/site/unit-set";
 
@@ -157,17 +158,37 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
     return v ? [v.value] : [];
   });
 
+  // ADR-0013 §5: restore as a group of the options that apply on any cell; each
+  // option's total, and its baseline for the delta, over the cells where it applies.
+  const optionCells = new Map<RestoreOptionId, Map<string, number>>();
+  for (const finding of set.restoreFindings) {
+    if (finding.status !== "applies") continue;
+    const cells = optionCells.get(finding.optionId) ?? new Map<string, number>();
+    cells.set(finding.spatialUnitId, areaHa.get(finding.spatialUnitId) ?? 0);
+    optionCells.set(finding.optionId, cells);
+  }
+  const columns = comparisonColumns(optionCells.keys());
+  const restoreColumns = columns.filter((c) => c.scenario === "restore");
+  const grouped = restoreColumns.some((c) => c.restoreOption !== null);
+  const noRestoreOption = !grouped && set.restoreFindings.length > 0;
   const metricLines = CITED_OUTCOME_METHODS.flatMap((cited) =>
     cited.method.metrics.map((info) => {
-      const rowsFor = (scenario: (typeof SCENARIOS)[number]) =>
-        set.outcomes.filter((o) => o.methodVersion === cited.method.methodVersion && o.metric === info.metric && o.scenario === scenario);
-      const totals = Object.fromEntries(SCENARIOS.map((s) => [s, aggregateSiteMetric(rowsFor(s), areaHa, info.siteAggregation)]));
+      const rowsFor = (column: ComparisonColumn) =>
+        set.outcomes.filter(
+          (o) =>
+            o.methodVersion === cited.method.methodVersion &&
+            o.metric === info.metric &&
+            columnKey(o.scenario, o.restoreOption) === column.key,
+        );
+      const statusQuo = columns.find((c) => c.scenario === "status_quo")!;
       const cells = Object.fromEntries(
-        SCENARIOS.map((s) => [
-          s,
-          describeSiteTotal(totals[s]!, s === "status_quo" ? null : totals.status_quo!, info.notApplicableByScenarioDe?.[s] ?? info.notApplicableDe ?? null),
-        ]),
-      ) as Record<(typeof SCENARIOS)[number], SiteCell>;
+        columns.map((c) => {
+          const area = c.restoreOption ? optionCells.get(c.restoreOption)! : areaHa;
+          const total = aggregateSiteMetric(rowsFor(c), area, info.siteAggregation);
+          const baseline = c.scenario === "status_quo" ? null : aggregateSiteMetric(rowsFor(statusQuo), area, info.siteAggregation);
+          return [c.key, describeSiteTotal(total, baseline, info.notApplicableByScenarioDe?.[c.scenario] ?? info.notApplicableDe ?? null)];
+        }),
+      ) as Record<string, SiteCell>;
       return { method: cited.method, info, cells };
     }),
   );
@@ -400,7 +421,7 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
             Zellen summiert.
           </p>
         ) : (
-          <div style={{ overflowX: "auto" }}>
+          <div style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-labelledby="outcomes-heading">
             <table className="data-table">
               <caption>
                 Summen über die Zellen, für die die Methode einen Wert hat (Größen je Hektar), oder Flächenmittel (Zustände
@@ -409,27 +430,59 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Größe</th>
-                  {SCENARIOS.map((s) => (
-                    <th key={s} scope="col">
-                      {scenarioTokens[scenarioToTokenKey[s]].labelDe}
-                    </th>
-                  ))}
+                  <th scope="col" rowSpan={grouped ? 2 : 1}>
+                    Größe
+                  </th>
+                  {SCENARIOS.map((s) =>
+                    s === "restore" && grouped ? (
+                      <th key={s} scope="colgroup" colSpan={restoreColumns.length}>
+                        {scenarioTokens[scenarioToTokenKey[s]].labelDe}
+                        <span className="sub">Optionen in fester Reihenfolge, nicht nach Wirkung</span>
+                      </th>
+                    ) : (
+                      <th key={s} scope="col" rowSpan={grouped ? 2 : 1}>
+                        {scenarioTokens[scenarioToTokenKey[s]].labelDe}
+                      </th>
+                    ),
+                  )}
                 </tr>
+                {grouped && (
+                  <tr>
+                    {restoreColumns.map((c) => (
+                      <th key={c.key} scope="col">
+                        {RESTORE_OPTION_BY_ID.get(c.restoreOption!)?.nameDe ?? c.restoreOption}
+                        <span className="sub">
+                          Voraussetzung auf {COUNT.format(optionCells.get(c.restoreOption!)!.size)} von {COUNT.format(set.units.length)} Zellen
+                        </span>
+                      </th>
+                    ))}
+                  </tr>
+                )}
               </thead>
               <tbody>
-                {metricLines.map((line) => (
+                {metricLines.map((line, lineIndex) => (
                   <tr key={`${line.method.methodVersion}/${line.info.metric}`}>
                     <th scope="row">
                       <span className="sub">{DIMENSION_LABEL_DE[line.method.dimension]}</span>
                       {line.info.labelDe}
                       <span className="sub">{line.info.siteAggregation === "sum_per_ha" ? "Summe" : "Flächenmittel"}</span>
                     </th>
-                    {SCENARIOS.map((s) => (
-                      <td key={s} className="tabular-nums">
-                        <Total cell={line.cells[s]} />
-                      </td>
-                    ))}
+                    {columns.map((c) => {
+                      if (c.scenario === "restore" && noRestoreOption) {
+                        return lineIndex === 0 ? (
+                          <td key={c.key} rowSpan={metricLines.length} className="muted">
+                            Keine Renaturierungsoption für diese Zellen: Die Voraussetzung keiner Option im Katalog liegt
+                            hier vor oder sie ist nicht geprüft. Warum, steht beim{" "}
+                            <Link href={`/unit/${cellIds[0]}/compare#restore-options-heading`}>Szenarienvergleich jeder Zelle</Link>.
+                          </td>
+                        ) : null;
+                      }
+                      return (
+                        <td key={c.key} className="tabular-nums">
+                          <Total cell={line.cells[c.key]!} />
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>

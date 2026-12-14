@@ -3,6 +3,7 @@
 // so it cannot drift from the scoring code in effect (roadmap §5.1). Phase
 // 3 (0.3.0) fixture data — see MethodNote.
 
+import { RESTORE_CATALOGUE_VERSION, RESTORE_OPTIONS } from "@/lib/scoring/restore/options";
 import Link from "next/link";
 import { MethodNote } from "@/components/MethodNote";
 import { PageShell } from "@/components/PageShell";
@@ -127,6 +128,8 @@ export default async function MethodPage() {
           <OutcomeMethodSection key={method.methodVersion} method={method} stored={storedByVersion.get(method.methodVersion)} />
         ))}
       </section>
+
+      <RestoreOptionsSection />
 
       <section aria-labelledby="naturkapital" style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.9rem" }}>
         <h2 id="naturkapital" style={{ fontSize: "1.2rem", fontWeight: 600, margin: "1rem 0 0" }}>
@@ -278,6 +281,35 @@ function PvRulesSection() {
  * agripv-v1 (docs/domain/decision-memo-agripv.md, decided by the owner on
  * 2026-12-10), rendered from lib/scoring/agripv-rules.ts.
  */
+/** The restoration options of the catalogue and the rule each is listed by (ADR-0013). */
+function RestoreOptionsSection() {
+  return (
+    <section aria-labelledby="renaturierungsoptionen" style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.9rem" }}>
+      <h2 id="renaturierungsoptionen" style={{ fontSize: "1.2rem", fontWeight: 600, margin: "1rem 0 0" }}>
+        Renaturierung: welche Optionen, wo
+      </h2>
+      <p style={{ margin: 0 }}>
+        Das Szenario Renaturierung zeigt nebeneinander jede Option, deren Voraussetzung in einer Zelle vorliegt – in
+        fester Reihenfolge, nie nach Wirkung sortiert. sela wählt keine Option aus. Ob eine Option erlaubt, gefördert,
+        sinnvoll oder geplant ist, sagt sela nicht; die Regel prüft nur, ob die Bodenart oder Nutzung vorliegt, die sie
+        voraussetzt. Katalog <code>{RESTORE_CATALOGUE_VERSION}</code>:
+      </p>
+      <ol style={{ margin: 0, paddingLeft: "1.2rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+        {RESTORE_OPTIONS.map((option) => (
+          <li key={option.id}>
+            <strong>{option.nameDe}</strong> – Voraussetzung liegt vor, {option.appliesWhereDe} {option.descriptionDe}
+          </li>
+        ))}
+      </ol>
+      <p style={{ margin: 0, color: "var(--text-secondary)" }}>
+        Weitere Optionen – Umwandlung von Acker in extensives Dauergrünland, Erstaufforstung, Waldumbau, Auen- und
+        Gewässerrenaturierung – sind entschieden, aber noch nicht im Katalog. Wo keine Option zutrifft, sagt der
+        Szenarienvergleich das und nennt für jede Option den Grund.
+      </p>
+    </section>
+  );
+}
+
 function AgripvRulesSection() {
   const types = Object.values(LAUB_CROP_TYPES);
   return (

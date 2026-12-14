@@ -8,7 +8,7 @@
 // table and printed page.
 
 import type { OutcomeResult } from "../outcomes";
-import type { CriterionValue, Scenario } from "../types";
+import type { CriterionValue, RestoreOptionId, Scenario } from "../types";
 import type { CitedFactor, OutcomeMethod, Span } from "./method";
 import { addSpans, factorSpan, scaleSpan } from "./method";
 
@@ -150,9 +150,16 @@ function spanResult(span: Span, unit: string, confidence: "low" | "medium"): Out
 
 /**
  * Both metrics for one unit and scenario. `values` are the unit's criterion
- * values; a missing one is "not checked", never zero.
+ * values; a missing one is "not checked", never zero. Under `restore` the
+ * rewetted factors belong to the option `peat_rewetting`; under any other
+ * restoration option the balance is not modelled and the stock is shown as it
+ * is (ADR-0013 §4).
  */
-export function peatClimateOutcomes(scenario: Scenario, values: readonly CriterionValue[]): MetricOutcome[] {
+export function peatClimateOutcomes(
+  scenario: Scenario,
+  values: readonly CriterionValue[],
+  restoreOption: RestoreOptionId | null = null,
+): MetricOutcome[] {
   const byId = new Map(values.map((v) => [v.criterionId, v]));
   const peatShare = byId.get("peat_share");
   const organic = byId.get("peat_organic_unassessed_share");
@@ -190,6 +197,9 @@ export function peatClimateOutcomes(scenario: Scenario, values: readonly Criteri
     // No peat body: nothing to drain or rewet, unless organic-rich soils the
     // method does not cover are present — then "not modelled", not "does not apply".
     balance = organic !== undefined && organic.value === 0 ? "not_applicable" : null;
+  } else if (scenario === "restore" && restoreOption !== "peat_rewetting") {
+    // Another restoration option on peat: its effect on the balance has no method here.
+    balance = null;
   } else {
     const use = peatLandUseFromClc(landCover ? Math.round(landCover.value) : undefined);
     if (landCover) balanceInputs = [...balanceInputs, landCover];

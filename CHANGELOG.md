@@ -25,6 +25,58 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — Restore: several options per cell (ADR-0013, Phase C1, 2026-12-14)
+
+This implements the owner's R0 b) of 2026-12-10 (`docs/domain/decision-memo-restore.md`). The
+details follow the owner's answers of 2026-12-14: a nullable key, a table of its own for why an
+option is offered, a column group on the screens, and the ADR, migration and screens without new
+options yet.
+
+- **`docs/architecture/adr-0013-restore-options.md`** answers U6 of
+  `docs/product/roadmap-agripv-restore.md`. It names five option keys and puts the first,
+  `peat_rewetting`, in the catalogue.
+- **Migration `0012_restore_options.sql`** adds:
+  - `outcome.restore_option`, allowed only on restore rows;
+  - the catalogue table `restore_option`;
+  - `restore_option_unit`, one finding per cell and option: *Voraussetzung liegt vor*, *trifft
+    nicht zu* or *nicht geprüft*;
+  - `restore_option_input`, the criterion values each finding read.
+- **The catalogue `restore-options-v1`** lives in `lib/scoring/restore/options.ts`
+  (`scoring-criteria.md` §4.7). The materialiser writes the findings before the cited methods.
+  Under `restore`, those methods write their rows once per option that applies.
+- **Screens:**
+  - The scenario comparison shows *Renaturierung* as a column group with one column per
+    applicable option, in fixed order and never by gain. A cell with no applicable option shows
+    *keine Renaturierungsoption*.
+  - The comparison has a new section, *Welche Renaturierungsoptionen?*, giving each option's
+    status, rule and inputs with their sources.
+  - The site summary gives each option's totals over the cells where the option applies.
+  - The side-by-side view has one switcher entry per option.
+  - The method page lists the catalogue.
+
+### Changed — Restore (ADR-0013)
+
+- **BREAKING:** the unique key of `outcome` is now
+  `(spatial_unit_id, scenario, restore_option, dimension, metric, method_version)`, with
+  `NULLS NOT DISTINCT`, so PostgreSQL 15 or later is required. A restore metric can have one row
+  per option. Every reader in the code groups by the option, and an outside reader must do the
+  same. `replaceOutcomesForPilotRegion` refuses a cited method's restore row that has no option.
+- `peat-climate-ipcc2013-v1` gives the rewetted balance only under `peat_rewetting`. A cell with no
+  peat now has no restore rows, where it used to show *trifft nicht zu*. Its comparison says
+  *keine Renaturierungsoption* and gives the reason. Cells with only Moorgley, Anmoorgley or
+  unclassified soil, and all of Sachsen, read *nicht geprüft*. This is listed for the owner's
+  review in `scoring-criteria.md` §4.7.
+- An install must run `pnpm db:migrate` and then `pnpm db:materialize`. Until it re-materialises,
+  its earlier restore rows show as one *Renaturierung* column.
+- On the Uckermark, `peat_rewetting` applies on 27 805 of 117 191 cells, does not apply on 87 267
+  and is *nicht geprüft* on 2 119.
+
+### Fixed — site summary
+
+- The outcomes table's scroll container on `/site` is now keyboard-focusable, which fixes the axe
+  rule `scrollable-region-focusable`, now that the table is wider.
+- A total over one cell reads "1 Zelle" instead of "alle 1 Zellen".
+
 ### Added — Agri-PV in Brandenburg (`agripv-v1`, Phase B, 2026-12-10)
 
 Implemented under the owner's decisions of 2026-12-10 on `docs/domain/decision-memo-agripv.md`

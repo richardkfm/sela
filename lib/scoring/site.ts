@@ -158,7 +158,9 @@ export function describeSiteTotal(total: SiteTotal, baseline: SiteTotal | null, 
   if (total.kind === "value") {
     parts.push(
       total.modelledCells === total.totalCells
-        ? `alle ${COUNT.format(total.totalCells)} Zellen`
+        ? total.totalCells === 1
+          ? "1 Zelle"
+          : `alle ${COUNT.format(total.totalCells)} Zellen`
         : `${COUNT.format(total.modelledCells)} von ${COUNT.format(total.totalCells)} Zellen`,
     );
   }

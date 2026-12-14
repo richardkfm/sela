@@ -362,6 +362,46 @@ copy from DIN Media is pending), and for vertical systems **at least 90 %** farm
 (Fraunhofer ISE guide, p. 42). These are requirements, not predictions for the cell. Ground-mounted
 PV's farmland loss (`pv_farmland_loss`) stays ***noch nicht modelliert***: no source was read for it.
 
+### 4.7 Restore — the options catalogue (`restore-options-v1`)
+
+**Implemented 2026-12-14 (Phase C1, ADR-0013).** Code: `lib/scoring/restore/options.ts`. `restore`
+lists every restoration option whose prerequisite is present in a cell. The options appear in fixed
+catalogue order, never ranked, and sela never picks one. Each cell has one finding per option:
+*Voraussetzung liegt vor*, *trifft nicht zu* (checked), or *nicht geprüft* (an input has no value
+there). The finding is stored with the criterion values it read. Outcome rows under `restore` exist
+only for the options that apply. A finding says the land type is present. It does not say that the
+option is permitted, funded, advisable or planned.
+
+| Option | Prerequisite | Inputs | Outcomes under it |
+|---|---|---|---|
+| `peat_rewetting` *Moorwiedervernässung* | Peat soil in the cell per the LBGR Moorbodenkarte 2021 (`peat_share > 0`) | `peat_share`, `peat_organic_unassessed_share` | §4.1 rewetted factors (climate); water *noch nicht modelliert* (§4.2); energy and land use *trifft nicht zu* |
+
+On the Uckermark (117 191 cells, materialised 2026-12-14), `peat_rewetting` applies on 27 805 cells,
+does not apply on 87 267 and is *nicht geprüft* on 2 119.
+
+The other options of `decision-memo-restore.md` are decided but not yet in the catalogue. They are
+added with their rules in Phase C2:
+
+- `cropland_to_grassland`
+- `afforestation`
+- `forest_conversion`
+- `floodplain`
+
+**Choices made in implementation, for the owner's review:**
+
+1. ***Nicht geprüft*, not *trifft nicht zu*, on soils the map does not classify.**
+   `peat_organic_unassessed_share` puts Moorgley, Anmoorgley and unclassified soil into one class.
+   Where a cell has no peat but some of that class, sela cannot tell organic-rich soil from an
+   unclassified one, so the option is *nicht geprüft*.
+   - Before this change, such a cell's restore balance read *noch nicht modelliert*.
+   - It now reads *keine Renaturierungsoption* together with that reason.
+   - *Trifft nicht zu* stands only where the map shows neither peat nor that class.
+2. **Sachsen.** Sachsen has no peat map (`sources.md` §2.14), so every cell there is *nicht
+   geprüft* for rewetting. Its restore column says so, rather than showing *noch nicht modelliert*
+   as before.
+3. **The site total of an option.** It is formed over the cells where the option applies. Its
+   delta against the status quo is taken over the same cells.
+
 ## 5. What closes this document
 
 1. Each `open` weight is set through the `CLAUDE.md` §3 confirmation gate, technology by

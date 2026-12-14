@@ -16,8 +16,9 @@
 import { CITED_OUTCOME_METHODS } from "./nature";
 import type { OutcomeMetricInfo } from "./nature/method";
 import { computeOutcomeDelta } from "./outcomes";
+import { inCatalogueOrder } from "./restore/options";
 import { OUTCOME_DIMENSIONS, SCENARIOS } from "./types";
-import type { Confidence, OutcomeDimension, OutcomeRow, Scenario } from "./types";
+import type { Confidence, OutcomeDimension, OutcomeRow, RestoreOptionId, Scenario } from "./types";
 
 export const DIMENSION_LABEL_DE: Record<OutcomeDimension, string> = {
   energy: "Energie",
@@ -123,6 +124,38 @@ export function describeOutcomeCell(
   };
 }
 
+/**
+ * One column of the comparison (ADR-0013 §5): a scenario, and under restore
+ * one column per restoration option, in catalogue order — never by gain. A
+ * restore column without an option is restore as one scenario: the fixture's,
+ * or a cell where no option applies (the page then says why).
+ */
+export interface ComparisonColumn {
+  readonly key: string;
+  readonly scenario: Scenario;
+  readonly restoreOption: RestoreOptionId | null;
+}
+
+export function columnKey(scenario: Scenario, restoreOption: RestoreOptionId | null): string {
+  return restoreOption === null ? scenario : `${scenario}:${restoreOption}`;
+}
+
+/** Every scenario, restore expanded into the given options (or one column if there are none). */
+export function comparisonColumns(restoreOptions: Iterable<RestoreOptionId>): ComparisonColumn[] {
+  const options = inCatalogueOrder(restoreOptions);
+  return SCENARIOS.flatMap((scenario): ComparisonColumn[] => {
+    if (scenario !== "restore" || options.length === 0) {
+      return [{ key: columnKey(scenario, null), scenario, restoreOption: null }];
+    }
+    return options.map((restoreOption) => ({ key: columnKey(scenario, restoreOption), scenario, restoreOption }));
+  });
+}
+
+/** The restoration options the given rows carry. */
+export function restoreOptionsIn(outcomes: readonly OutcomeRow[]): RestoreOptionId[] {
+  return inCatalogueOrder(outcomes.flatMap((o) => (o.restoreOption === null ? [] : [o.restoreOption])));
+}
+
 export interface ComparisonLine {
   readonly dimension: OutcomeDimension;
   readonly metric: string;
@@ -130,21 +163,27 @@ export interface ComparisonLine {
   readonly metricLabelDe: string | null;
   /** The cited method this line comes from, or null. */
   readonly methodVersion: string | null;
-  readonly cells: Readonly<Record<Scenario, OutcomeCell>>;
+  /** One cell per column, keyed by ComparisonColumn.key. */
+  readonly cells: Readonly<Record<string, OutcomeCell>>;
 }
 
 /**
  * The comparison table's rows, dimension by dimension in the product's
- * order, metric by metric in each method's own order.
+ * order, metric by metric in each method's own order; one cell per column.
+ * The columns default to every scenario with restore expanded into the
+ * options the rows carry.
  */
-export function buildComparisonLines(outcomes: readonly OutcomeRow[]): ComparisonLine[] {
+export function buildComparisonLines(
+  outcomes: readonly OutcomeRow[],
+  columns: readonly ComparisonColumn[] = comparisonColumns(restoreOptionsIn(outcomes)),
+): ComparisonLine[] {
   const lines: ComparisonLine[] = [];
   const cellsFor = (rows: readonly OutcomeRow[], info?: OutcomeMetricInfo) => {
-    const byScenario = new Map(rows.map((r) => [r.scenario, r]));
-    const baseline = byScenario.get("status_quo");
+    const byColumn = new Map(rows.map((r) => [columnKey(r.scenario, r.restoreOption), r]));
+    const baseline = byColumn.get("status_quo");
     return Object.fromEntries(
-      SCENARIOS.map((s) => [s, describeOutcomeCell(byScenario.get(s), baseline, info)]),
-    ) as Record<Scenario, OutcomeCell>;
+      columns.map((c) => [c.key, describeOutcomeCell(byColumn.get(c.key), baseline, info)]),
+    ) as Record<string, OutcomeCell>;
   };
 
   for (const dimension of OUTCOME_DIMENSIONS) {

@@ -1,6 +1,6 @@
 # ADR-0008 — Outcomes carry their provenance, their measure, and "does not apply"
 
-**Status:** Accepted, amended at implementation (§4) · **Band:** `0.3.x` · **Date:** 2026-09-24 · **Amends:** the `outcome` table of
+**Status:** Accepted, amended at implementation (§4); the unique key amended by ADR-0013 (2026-12-14: `restore_option`) · **Band:** `0.3.x` · **Date:** 2026-09-24 · **Amends:** the `outcome` table of
 `lib/db/migrations/0002_domain_schema.sql` (roadmap §4.1)
 
 ---

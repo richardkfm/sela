@@ -6,6 +6,7 @@
 import type { ProtectionCategory, ProtectionOverlap } from "@/lib/scoring/protection-flags";
 import type { CriterionValue, OutcomeRow, SuitabilityVerdict } from "@/lib/scoring/types";
 import { query } from "../client";
+import { OUTCOME_COLUMNS, toOutcomeRow, type OutcomeSqlRow } from "./outcomes";
 
 export interface UnitBasics {
   readonly id: string;
@@ -111,37 +112,12 @@ export async function listProtectionOverlapsForUnits(ids: readonly string[]): Pr
 }
 
 export async function listOutcomesForUnits(ids: readonly string[], methodVersions: readonly string[]): Promise<OutcomeRow[]> {
-  const rows = await query<{
-    spatial_unit_id: string;
-    scenario: OutcomeRow["scenario"];
-    dimension: OutcomeRow["dimension"];
-    metric: string;
-    value: string | null;
-    value_low: string | null;
-    value_high: string | null;
-    unit: string | null;
-    confidence: OutcomeRow["confidence"];
-    status: OutcomeRow["status"];
-    method_version: string;
-  }>(
-    `SELECT spatial_unit_id, scenario, dimension, metric, value, value_low, value_high, unit, confidence, status,
-            method_version
+  const rows = await query<OutcomeSqlRow>(
+    `SELECT ${OUTCOME_COLUMNS}
      FROM outcome WHERE spatial_unit_id = ANY($1::uuid[]) AND method_version = ANY($2::text[])`,
     [ids, methodVersions],
   );
-  return rows.map((r) => ({
-    spatialUnitId: r.spatial_unit_id,
-    scenario: r.scenario,
-    dimension: r.dimension,
-    metric: r.metric,
-    value: r.value === null ? null : Number(r.value),
-    valueLow: r.value_low === null ? null : Number(r.value_low),
-    valueHigh: r.value_high === null ? null : Number(r.value_high),
-    unit: r.unit,
-    confidence: r.confidence,
-    status: r.status,
-    methodVersion: r.method_version,
-  }));
+  return rows.map(toOutcomeRow);
 }
 
 /** Each unit's polygon in EPSG:4326 and its Gemeinde AGS, for exports (roadmap-planning-tool.md Phase 3). */

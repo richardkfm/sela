@@ -35,6 +35,13 @@ import { getPool } from "../lib/db/client";
 import { listCriterionDefinitions, listCriterionValuesForPilotRegion } from "../lib/db/queries/criteria";
 import { replaceOutcomesForPilotRegion, upsertOutcomeMethod, upsertOutcomeRow } from "../lib/db/queries/outcomes";
 import { listSpatialUnitIds } from "../lib/db/queries/spatial-units";
+import { replaceRestoreOptionUnitsForPilotRegion, upsertRestoreOptions, type RestoreOptionUnitWrite } from "../lib/db/queries/restore-options";
+import {
+  RESTORE_CATALOGUE_VERSION,
+  RESTORE_OPTIONS,
+  RESTORE_OPTION_CRITERIA,
+  findRestoreOptions,
+} from "../lib/scoring/restore/options";
 import { listCriterionValuesForUnits } from "../lib/db/queries/unit-set";
 import { replaceVerdictsForPilotRegion } from "../lib/db/queries/verdicts";
 import { listProtectionOverlapsForPilotRegion } from "../lib/db/queries/protection";
@@ -48,7 +55,7 @@ import { computeOutcomeRow } from "../lib/scoring/outcomes";
 import { LIMITING_MIN_GAP } from "../lib/scoring/pv-rules";
 import { computeLimitingReference, computeSuitability, type LimitingReference } from "../lib/scoring/suitability";
 import { OUTCOME_DIMENSIONS, SCENARIOS, SelaScoringError, TECHNOLOGIES } from "../lib/scoring/types";
-import type { CriterionValue, SuitabilityVerdict, Technology } from "../lib/scoring/types";
+import type { CriterionValue, RestoreOptionId, SuitabilityVerdict, Technology } from "../lib/scoring/types";
 import {
   ILLUSTRATIVE_SUITABILITY_THRESHOLD,
   illustrativeNormalize,
@@ -87,8 +94,60 @@ function groupByUnit(values: readonly CriterionValue[]): Map<string, CriterionVa
   return byUnit;
 }
 
+/**
+ * The restoration options each cell's land type allows (ADR-0013 §3): one
+ * finding per cell and catalogue option, replacing the region's previous run.
+ * Returns, per cell with at least one, the options that apply — what the cited
+ * methods write restore rows for. One array per distinct combination is
+ * shared, so a Land's million cells cost a map entry each.
+ */
+async function materializeRestoreOptions(
+  pilotRegion: string,
+  unitIds: readonly string[],
+): Promise<Map<string, readonly RestoreOptionId[]>> {
+  await upsertRestoreOptions(RESTORE_OPTIONS, RESTORE_CATALOGUE_VERSION);
+  const applying = new Map<string, readonly RestoreOptionId[]>();
+  const interned = new Map<string, readonly RestoreOptionId[]>();
+  const counts = new Map<string, number>();
+  async function* findings(): AsyncGenerator<RestoreOptionUnitWrite> {
+    for (const chunk of chunks(unitIds, CHUNK_UNITS)) {
+      const valuesByUnit = groupByUnit(await listCriterionValuesForUnits(chunk, RESTORE_OPTION_CRITERIA));
+      for (const spatialUnitId of chunk) {
+        const ids: RestoreOptionId[] = [];
+        for (const { option, finding } of findRestoreOptions(valuesByUnit.get(spatialUnitId) ?? [])) {
+          const countKey = `${option.id}/${finding.status}`;
+          counts.set(countKey, (counts.get(countKey) ?? 0) + 1);
+          if (finding.status === "applies") ids.push(option.id);
+          yield {
+            spatialUnitId,
+            optionId: option.id,
+            status: finding.status,
+            criterionValueIds: finding.inputs.map((v) => {
+              if (v.id === undefined) throw new Error(`criterion value ${v.criterionId} for ${spatialUnitId} has no id`);
+              return v.id;
+            }),
+          };
+        }
+        if (ids.length > 0) {
+          const key = ids.join(",");
+          if (!interned.has(key)) interned.set(key, ids);
+          applying.set(spatialUnitId, interned.get(key)!);
+        }
+      }
+    }
+  }
+  const written = await replaceRestoreOptionUnitsForPilotRegion(pilotRegion, RESTORE_CATALOGUE_VERSION, findings());
+  const summary = [...counts].map(([k, n]) => `${k} ${n}`).join(", ");
+  console.log(`  ${RESTORE_CATALOGUE_VERSION}: ${written} findings (${summary})`);
+  return applying;
+}
+
 /** The cited outcome methods (ADR-0008): each method's rows replace its previous run in one transaction, chunk by chunk. */
-async function materializeCitedMethods(pilotRegion: string, unitIds: readonly string[]): Promise<void> {
+async function materializeCitedMethods(
+  pilotRegion: string,
+  unitIds: readonly string[],
+  restoreOptionsByUnit: ReadonlyMap<string, readonly RestoreOptionId[]>,
+): Promise<void> {
   for (const cited of CITED_OUTCOME_METHODS) {
     await upsertOutcomeMethod(cited.method);
     let valueCount = 0;
@@ -96,7 +155,7 @@ async function materializeCitedMethods(pilotRegion: string, unitIds: readonly st
       for (const chunk of chunks(unitIds, CHUNK_UNITS)) {
         const values = await listCriterionValuesForUnits(chunk, cited.criteria);
         valueCount += values.length;
-        yield* methodOutcomeRows(cited, chunk, groupByUnit(values));
+        yield* methodOutcomeRows(cited, chunk, groupByUnit(values), restoreOptionsByUnit);
       }
     }
     const written = await replaceOutcomesForPilotRegion(pilotRegion, cited.method.methodVersion, rows());
@@ -239,7 +298,8 @@ async function main() {
   overlapsByUnit.clear();
   lrtByUnit.clear();
   if (outcomes === "methods") {
-    await materializeCitedMethods(pilotRegion, unitIds);
+    const restoreOptionsByUnit = await materializeRestoreOptions(pilotRegion, unitIds);
+    await materializeCitedMethods(pilotRegion, unitIds, restoreOptionsByUnit);
   }
   console.log(
     `materialized ${verdictCount} verdicts (${skippedVerdicts} skipped — no scoreable criteria) ` +

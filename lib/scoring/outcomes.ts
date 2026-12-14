@@ -2,7 +2,7 @@
 // and the deltas between a scenario and the status_quo baseline. Pure
 // arithmetic — see docs/architecture/adr-0002-geodata-stack.md.
 
-import type { Confidence, OutcomeDelta, OutcomeDimension, OutcomeRow, Scenario } from "./types";
+import type { Confidence, OutcomeDelta, OutcomeDimension, OutcomeRow, RestoreOptionId, Scenario } from "./types";
 import { SelaScoringError } from "./types";
 
 /**
@@ -36,6 +36,8 @@ export type OutcomeResult = AggregatedOutcome | "not_applicable" | null;
 export interface ComputeOutcomeRowParams {
   readonly spatialUnitId: string;
   readonly scenario: Scenario;
+  /** The restoration option (ADR-0013); only under `restore`. Defaults to null. */
+  readonly restoreOption?: RestoreOptionId | null;
   readonly dimension: OutcomeDimension;
   /** Defaults to the dimension itself — one measure, named after it. */
   readonly metric?: string;
@@ -52,11 +54,16 @@ export interface ComputeOutcomeRowParams {
 export function computeOutcomeRow(params: ComputeOutcomeRowParams): OutcomeRow {
   const { spatialUnitId, scenario, dimension, aggregated, methodVersion } = params;
   const metric = params.metric ?? dimension;
+  const restoreOption = params.restoreOption ?? null;
+  if (restoreOption !== null && scenario !== "restore") {
+    throw new SelaScoringError(`outcome ${dimension}/${metric}: a restoration option belongs only to restore, not ${scenario}`);
+  }
 
   if (aggregated === null || aggregated === "not_applicable") {
     return {
       spatialUnitId,
       scenario,
+      restoreOption,
       dimension,
       metric,
       value: null,
@@ -85,6 +92,7 @@ export function computeOutcomeRow(params: ComputeOutcomeRowParams): OutcomeRow {
   return {
     spatialUnitId,
     scenario,
+    restoreOption,
     dimension,
     metric,
     value,
@@ -137,6 +145,7 @@ export function computeOutcomeDelta(current: OutcomeRow, baseline: OutcomeRow): 
   return {
     spatialUnitId: current.spatialUnitId,
     scenario: current.scenario,
+    restoreOption: current.restoreOption,
     dimension: current.dimension,
     metric: current.metric,
     baselineValue: baseline.value!,
