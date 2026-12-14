@@ -28,8 +28,10 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 ### Added — Restore: rules memo for the other four options (Phase C2, 2026-12-14)
 
 The owner asked to *"Start C2 with the option rules memo"*. They answered three questions: inspect
-the floodplain files, keep CLC 312 for pine, and cover rules plus outcome wiring. Nothing is
-implemented; the memo waits for the owner's decision.
+the floodplain files, keep CLC 312 for pine, and cover rules plus outcome wiring. The owner
+accepted every recommendation the same day (DFBK for arable land, floodplain where either dataset
+has a share > 0, CLC 312 only for *Waldumbau*, K2–K8 and W1–W5 as written). Nothing is implemented
+yet.
 
 - **`docs/domain/decision-memo-restore-options.md`** covers `cropland_to_grassland`,
   `afforestation`, `forest_conversion` and `floodplain`. For each it gives the applicability rule
