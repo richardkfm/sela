@@ -500,8 +500,8 @@ ALKIS Bodenschätzung) are confirmed and described in §2.16; the rest are uncha
 | BGR *SQR1000* | BGR, `services.bgr.de/arcgis/rest/services/boden/sqr1000/MapServer` | **not read** (`resource.bgr.de`, `download.bgr.de` blocked) | Licence, files |
 | LBGR erosion hazard, water (DIN 19708, 5 m) and wind (DIN 19706, 2 m) | LBGR WCS `inspire.brandenburg.de/services/so_boerosion_wcs` (GetCapabilities HTTP 200) | dl-de/by-2-0, *"© LBGR, dl-de/by-2-0, (Daten geändert)"* (geoportal records `01226dbf-…`, `3bddcde7-…`) | Potential hazard without cover factor; not fetched |
 | LfU *Moorböden mit besonderer Funktionsausprägung* (`moor_bfap`) | LfU, `…/geofachdaten/Boden/moor_bfap.zip` (49 MB, 2023-02-14) | *"Datenlizenz – Deutschland Namensnennung Version 2.0"*, *"Daten des Landesamtes für Umwelt"* | Method report (LfU 2020) not read |
-| LfU *Ausprägung ausgewählter Funktionen von Böden in der Aue* (`auenboeden`) | LfU, `…/geofachdaten/Boden/auenboeden.zip` (22 MB, 2024-03-25) | as `moor_bfap` | Covers the *Hochwasserrisikogebiete* only |
-| LfU *Festgesetzte Überschwemmungsgebiete* | LfU, `…/geofachdaten/Wasser/Hochwasser/uesg.zip` (37 MB, 2025-04-03) | *"Datenlizenz Deutschland – Namensnennung – Version 2.0"* | Only rivers already *festgesetzt* |
+| LfU *Ausprägung ausgewählter Funktionen von Böden in der Aue* (`auenboeden`) | LfU, `…/geofachdaten/Boden/auenboeden.zip` (22 MB, 2024-03-25) | as `moor_bfap` | Covers the *Hochwasserrisikogebiete* only. *Fields, classes and Uckermark coverage read 2026-12-14 (§6; `docs/domain/evidence/2026-12-14-restore-options/`); still not confirmed* |
+| LfU *Festgesetzte Überschwemmungsgebiete* | LfU, `…/geofachdaten/Wasser/Hochwasser/uesg.zip` (37 MB, 2025-04-03) | *"Datenlizenz Deutschland – Namensnennung – Version 2.0"* | Only rivers already *festgesetzt*. *Fields, cases and Uckermark coverage read 2026-12-14 (§6); still not confirmed* |
 | LfU *Sensible Moore* (Stand 2008) | LfU, `…/geofachdaten/Wasser/Wasserhaushalt/sensible_moore.zip` | directory banner only | Old; nutrient-poor mires only |
 | LFB *Forstgrunddaten: Waldflächen* | LFB, GML `brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml` | *"Datenlizenz Deutschland Namensnennung 2.0"*, *"Landesbetrieb Forst Brandenburg"* (geoportal record `C071BF46-…`) | Extent only, no species |
 | DLR *Tree Species 2022*, *CropTypes*, *GrassLands* (10 m) | DLR EOC geoservice | *"License: CC BY 4.0"* (product pages) | Accuracy papers not read; not fetched |
@@ -852,6 +852,21 @@ what the public is told about real land.
 
 Entries record what was actually fetched and read, so a later session does not repeat a dead end or
 mistake an attempt for a confirmation.
+
+### 2026-12-14, floodplain datasets inspected for the C2 memo (§2.15)
+
+- **Fetched and read:** `uesg.zip` (39 102 937 bytes, `Last-Modified: Thu, 03 Apr 2025 09:21:24 GMT`,
+  sha256 `f0bee1e6…2030d71`) and `auenboeden.zip` (22 598 257 bytes, `Last-Modified: Mon, 25 Mar 2024
+  05:48:20 GMT`, sha256 `8593907a…0df0ef9`); full hashes, fields, quotes and counts in
+  `docs/domain/evidence/2026-12-14-restore-options/README.md`. Both archives' PDF documentation
+  read; licence lines as in §2.15.
+- **Loaded only into a scratch schema** (`inspect`) of the local database to measure Uckermark
+  coverage; not into the pipeline, no `criterion_value` written, no row confirmed. Both are ETRS89 /
+  UTM 33N (`uesg` with a height component) and need reprojection to 25832.
+- **Found on the way:** `uesg` separates *Vorland* (`SATZ` 1), HQ100 area (`SATZ` 2) and
+  *Flutungspolder* (`ABSATZ` 5); in the Uckermark the *festgesetzte* rivers are Ucker, Untere Oder
+  and Polder A/B and 10. The *Auenböden* Kulisse is the *Hochwasserrisikogebiete* 2019
+  (*"nur eine Teilsicht"*).
 
 ### 2026-12-10, Agri-PV sources confirmed and loaded (§2.16)
 

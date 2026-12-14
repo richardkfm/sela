@@ -25,6 +25,23 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — Restore: rules memo for the other four options (Phase C2, 2026-12-14)
+
+The owner asked to *"Start C2 with the option rules memo"*. They answered three questions: inspect
+the floodplain files, keep CLC 312 for pine, and cover rules plus outcome wiring. Nothing is
+implemented; the memo waits for the owner's decision.
+
+- **`docs/domain/decision-memo-restore-options.md`** covers `cropland_to_grassland`,
+  `afforestation`, `forest_conversion` and `floodplain`. For each it gives the applicability rule
+  (K1–K8, with Uckermark cell counts per variant) and how the outcomes decided on 2026-12-10 attach
+  to it (W1–W5: R2 soil carbon, R3 forest rates, R5 target text, R6 time bands).
+- **`docs/domain/evidence/2026-12-14-restore-options/`** logs the inspection of the LfU archives
+  `uesg.zip` and `auenboeden.zip`: fields, classes, licence lines, quotes, sizes, hashes and Uckermark
+  coverage. The archives went to the git-ignored `data/raw/` and a scratch schema, not the pipeline.
+- **`docs/data/sources.md`**: §2.15 rows annotated and a verification-log entry added. No source is
+  confirmed.
+- **`docs/product/roadmap-agripv-restore.md`**: C2 status.
+
 ### Added — Restore: several options per cell (ADR-0013, Phase C1, 2026-12-14)
 
 This implements the owner's R0 b) of 2026-12-10 (`docs/domain/decision-memo-restore.md`). The
