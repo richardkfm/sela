@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import {
+  AFFORESTATION_CARBON_METHOD_VERSION,
+  MINERAL_SOIL_CARBON_METHOD_VERSION,
+  RESTORE_LANDUSE_METHOD_VERSION,
+} from "../restore/outcomes";
 import { test } from "node:test";
 import { PV_YIELD_METHOD_VERSION } from "../energy/pv-yield";
 import { AGRIPV_YIELD_METHOD_VERSION } from "../energy/agripv-yield";
@@ -114,6 +119,9 @@ test("the comparison reads the illustrative version and every cited method", () 
     AGRIPV_LANDUSE_METHOD_VERSION,
     PEAT_CLIMATE_METHOD_VERSION,
     WATER_METHOD_VERSION,
+    MINERAL_SOIL_CARBON_METHOD_VERSION,
+    AFFORESTATION_CARBON_METHOD_VERSION,
+    RESTORE_LANDUSE_METHOD_VERSION,
   ]);
 });
 

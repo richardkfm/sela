@@ -26,11 +26,31 @@ VALUES
    'lfu-bb-wasserhaushalt', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'mm/a', 'nature-v1'),
   ('water_root_zone_moisture', 'Root-zone soil moisture to 150 cm, 1991–2020 mean (ArcEGMO)',
    'Bodenfeuchte in der Wurzelzone bis 150 cm, Mittel 1991–2020 (ArcEGMO)',
-   'lfu-bb-wasserhaushalt', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], '%nFK', 'nature-v1')
+   'lfu-bb-wasserhaushalt', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], '%nFK', 'nature-v1'),
+  -- Phase C2 (decision-memo-restore-options.md K5–K7, W5, decided 2026-12-14):
+  -- the floodplain inputs of the restore option `floodplain`. Two shares decide
+  -- whether it applies; two classes are shown as facts of the finding.
+  ('floodplain_uesg_share', 'Share of the cell in a designated flood area (Überschwemmungsgebiet, LfU)',
+   'Flächenanteil festgesetztes Überschwemmungsgebiet (LfU)',
+   'lfu-bb-uesg', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'Flächenanteil', 'restore-options-v2'),
+  ('floodplain_soil_share', 'Share of the cell in the LfU floodplain soils (Böden in der Aue, flood-risk areas 2019)',
+   'Flächenanteil Böden in der Aue (LfU, Kulisse Hochwasserrisikogebiete 2019)',
+   'lfu-bb-auenboeden', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'Flächenanteil', 'restore-options-v2'),
+  ('floodplain_soil_carbon_class', 'Floodplain soil carbon-stock class, dominant in the cell (LfU CPL 1–5)',
+   'Kohlenstoffspeicher des Auenbodens, vorherrschende Klasse (LfU, CPL 1–5)',
+   'lfu-bb-auenboeden', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LfU-Klasse CPL', 'restore-options-v2'),
+  ('floodplain_soil_naturalness', 'Floodplain soil naturalness, dominant in the cell (LfU NAT 1–5)',
+   'Standorttypische Ausprägung (Naturnähe) des Auenbodens, vorherrschende Klasse (LfU, NAT 1–5)',
+   'lfu-bb-auenboeden', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'LfU-Klasse NAT', 'restore-options-v2')
 ON CONFLICT (id) DO UPDATE SET
   name_en = EXCLUDED.name_en, name_de = EXCLUDED.name_de, source_id = EXCLUDED.source_id,
   direction = EXCLUDED.direction, weight = EXCLUDED.weight, is_hard_constraint = EXCLUDED.is_hard_constraint,
   applies_to = EXCLUDED.applies_to, unit = EXCLUDED.unit, method_version = EXCLUDED.method_version;
+
+-- The two LfU classes are categories (1 = most carbon / most natural), not
+-- quantities: they are named, never averaged or compared as numbers.
+UPDATE criterion_definition SET is_category = true
+WHERE id IN ('floodplain_soil_carbon_class', 'floodplain_soil_naturalness');
 
 -- Retired with water-arcegmo-v1 (2026-09-25): the restore approximation and the
 -- regional wet-peatland reference it read. The owner decided water under

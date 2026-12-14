@@ -41,6 +41,7 @@ import {
   RESTORE_OPTIONS,
   RESTORE_OPTION_CRITERIA,
   findRestoreOptions,
+  restoreContextOf,
 } from "../lib/scoring/restore/options";
 import { listCriterionValuesForUnits } from "../lib/db/queries/unit-set";
 import { replaceVerdictsForPilotRegion } from "../lib/db/queries/verdicts";
@@ -106,6 +107,7 @@ async function materializeRestoreOptions(
   unitIds: readonly string[],
 ): Promise<Map<string, readonly RestoreOptionId[]>> {
   await upsertRestoreOptions(RESTORE_OPTIONS, RESTORE_CATALOGUE_VERSION);
+  const context = restoreContextOf(pilotRegion);
   const applying = new Map<string, readonly RestoreOptionId[]>();
   const interned = new Map<string, readonly RestoreOptionId[]>();
   const counts = new Map<string, number>();
@@ -114,7 +116,7 @@ async function materializeRestoreOptions(
       const valuesByUnit = groupByUnit(await listCriterionValuesForUnits(chunk, RESTORE_OPTION_CRITERIA));
       for (const spatialUnitId of chunk) {
         const ids: RestoreOptionId[] = [];
-        for (const { option, finding } of findRestoreOptions(valuesByUnit.get(spatialUnitId) ?? [])) {
+        for (const { option, finding } of findRestoreOptions(valuesByUnit.get(spatialUnitId) ?? [], context)) {
           const countKey = `${option.id}/${finding.status}`;
           counts.set(countKey, (counts.get(countKey) ?? 0) + 1);
           if (finding.status === "applies") ids.push(option.id);

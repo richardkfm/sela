@@ -20,9 +20,13 @@ steps; Sachsen (14) reads the LfULG protected areas and skips peat, water and ha
 | 16 | `16_wasserhaushalt.sh` | `staging.water_balance` — LfU ArcEGMO *Elementarflächen* inside the region's extent (Brandenburg only) |
 | 17 | `17_municipalities.sh` | `municipality` — the region's *Gemeinden* from VG25 `vg25_gem`, by the region's AGS prefix (search, flow F1; ADR-0010). Skipped with a note if the VG25 archive is missing |
 | 18 | `18_biotopkataster.sh` | `staging.bbk_fl`, `staging.bbk_li`, `staging.bbk_pu` — LfU *Biotopkataster* areas, lines and points inside the region's extent, reprojected from EPSG:25833 (Brandenburg only) |
+| 18b | `18b_agripv_sources.sh` | the Brandenburg agricultural sources for Agri-PV — Feldblockkataster, Agrarantrag 2026, GLÖZ-2 Moorkulisse, ALKIS Bodenschätzung — cut to the region and reprojected (`docs/domain/decision-memo-agripv.md`; Brandenburg only) |
+| 18c | `18c_floodplain_sources.sh` | `staging.uesg`, `staging.auenboeden` — LfU *festgesetzte Überschwemmungsgebiete* and *Böden in der Aue* (themes CPL and NAT), reprojected from EPSG:25833 (`restore` option `floodplain`, `docs/domain/decision-memo-restore-options.md`; Brandenburg only) |
 | 19 | `19_regions.sh` | `region` — the region, its Land and every Landkreis of that Land with their VG25 boundaries (ADR-0012), for the explorer's navigation |
 | 20 | `20_sample.sql` | one `staging.raw_sample` row per cell and suitability criterion |
 | 20b | `20b_sample_nature.sql` | the inputs of the outcome methods: peat share, carbon stock, water balance and the wet-peatland reference (`docs/domain/scoring-criteria.md` §4) |
+| 20c | `20c_sample_agripv.sql` | the Agri-PV inputs per cell: Feldblock category, crop, GLÖZ-2 Moor share, Acker-/Grünlandzahl (`scoring-criteria.md` §6.3; Brandenburg only) |
+| 20d | `20d_sample_floodplain.sql` | the floodplain inputs per cell: the two Kulisse shares and the dominant CPL and NAT class (`scoring-criteria.md` §4.7; Brandenburg only) |
 | 21 | `21_write_values.sql` | `criterion_value` rows with per-criterion confidence |
 | 22 | `22_protection_overlap.sql` | `protection_overlap` — every protected area a cell overlaps, by name and share (the evidence behind the *Prüfhinweise*, ADR-0009) |
 | 23 | `23_habitat_overlap.sql` | `habitat_overlap` — every mapped biotope a cell overlaps: share, length or presence (nature capital as categories, `docs/domain/decision-memo-habitat.md`; ADR-0010; Brandenburg only) |

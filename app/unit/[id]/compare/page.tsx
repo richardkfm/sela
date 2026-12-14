@@ -20,7 +20,8 @@ import { listHabitatOverlapsForUnits, regionHasHabitatData } from "@/lib/db/quer
 import { habitatFacts, habitatSummaryDe, summariseHabitat } from "@/lib/scoring/habitat";
 import { listOutcomeInputsForUnit, listOutcomesForUnit, type OutcomeInputRow } from "@/lib/db/queries/outcomes";
 import { listRestoreOptionsForUnits, type RestoreOptionUnitRow } from "@/lib/db/queries/restore-options";
-import { RESTORE_OPTIONS, type RestoreOptionStatus } from "@/lib/scoring/restore/options";
+import { RESTORE_OPTIONS, restoreContextOf, type RestoreContext, type RestoreOptionStatus } from "@/lib/scoring/restore/options";
+import { RestoreOptionDetails } from "@/components/RestoreOptionDetails";
 import { pilotRegionInfo } from "@/lib/pilot-region";
 import { PageShell, regionCrumbs } from "@/components/PageShell";
 import { municipalitiesForUnits } from "@/lib/db/queries/municipalities";
@@ -304,7 +305,7 @@ export default async function CompareScenariosPage({ params }: { params: Promise
         </p>
       )}
 
-      {restoreFindings.length > 0 && <RestoreOptions findings={restoreFindings} definitionNames={new Map(definitions.map((d) => [d.id, d.nameDe]))} sources={new Map(sources.map((s) => [s.id, s]))} />}
+      {restoreFindings.length > 0 && <RestoreOptions findings={restoreFindings} context={restoreContextOf(unit.pilotRegion)} definitionNames={new Map(definitions.map((d) => [d.id, d.nameDe]))} sources={new Map(sources.map((s) => [s.id, s]))} />}
 
       {citedLines.length > 0 && (
         <Provenance
@@ -423,10 +424,12 @@ const RESTORE_STATUS_DE: Record<RestoreOptionStatus, string> = {
  */
 function RestoreOptions({
   findings,
+  context,
   definitionNames,
   sources,
 }: {
   findings: readonly RestoreOptionUnitRow[];
+  context: RestoreContext;
   definitionNames: ReadonlyMap<string, string>;
   sources: ReadonlyMap<string, Parameters<typeof SourceAttribution>[0]["source"]>;
 }) {
@@ -438,8 +441,8 @@ function RestoreOptions({
       </h2>
       <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-secondary)" }}>
         Eine Option wird aufgeführt, wo die Bodenart oder Nutzung, die sie voraussetzt, in dieser Zelle vorliegt. Ob
-        sie hier erlaubt, gefördert, sinnvoll oder geplant ist, sagt sela nicht. Bisher ist nur die Moorwiedervernässung
-        im Katalog; Acker zu Grünland, Wald sowie Auen und Gewässer folgen.
+        sie hier erlaubt, gefördert, sinnvoll oder geplant ist, sagt sela nicht. Die Optionen stehen in fester
+        Reihenfolge, nicht nach Wirkung; wo mehrere vorliegen, schließen sie einander nicht aus.
       </p>
       <ul style={{ margin: 0, paddingLeft: "1.2rem", fontSize: "0.9rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
         {RESTORE_OPTIONS.map((option) => {
@@ -447,6 +450,7 @@ function RestoreOptions({
           if (!finding) return null;
           const derived = option.find(
             finding.inputs.map((i) => ({ ...i, spatialUnitId: finding.spatialUnitId, methodVersion: finding.catalogueVersion, id: i.criterionValueId })),
+            context,
           );
           const reasonDe = derived.status === finding.status ? derived.reasonDe : null;
           return (
@@ -471,6 +475,7 @@ function RestoreOptions({
                   })}
                 </ul>
               )}
+              {finding.status === "applies" && <RestoreOptionDetails option={option} />}
             </li>
           );
         })}

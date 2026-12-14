@@ -7,6 +7,24 @@
 import { AGRIPV_FARMLAND, FARMLAND_LABEL_DE, farmlandCategory } from "./agripv-rules";
 import { formatClcClass } from "./clc-classes";
 
+/** LfU, Böden in der Aue: C-Speicher in t/ha per class (1 = most). */
+const FLOODPLAIN_CARBON_CLASS_DE: Readonly<Record<number, string>> = {
+  1: "über 300 t C/ha",
+  2: "bis 300 t C/ha",
+  3: "bis 225 t C/ha",
+  4: "bis 150 t C/ha",
+  5: "bis 75 t C/ha",
+};
+
+/** LfU, Böden in der Aue: standorttypische Ausprägung (Naturnähe). */
+const FLOODPLAIN_NATURALNESS_DE: Readonly<Record<number, string>> = {
+  1: "naturnah",
+  2: "mäßig naturnah",
+  3: "deutlich verändert",
+  4: "stark verändert",
+  5: "vollständig überprägt",
+};
+
 const INTEGER = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 0 });
 const ONE_DECIMAL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const TWO_DECIMALS = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -15,6 +33,15 @@ export function formatCriterionValue(criterionId: string, value: number, unit: s
   if (criterionId === "pv_land_cover") return formatClcClass(Math.round(value));
   // agripv-v1: the dominant Feldblock category, written like the CLC5 class ("2 · Dauergrünland").
   if (criterionId === AGRIPV_FARMLAND) return `${Math.round(value)} · ${FARMLAND_LABEL_DE[farmlandCategory(value)]}`;
+  // The LfU's own classes of the Böden in der Aue, in its wording (documentation §5).
+  if (criterionId === "floodplain_soil_carbon_class") {
+    const k = Math.round(value);
+    return `Klasse ${k} · ${FLOODPLAIN_CARBON_CLASS_DE[k] ?? "unbekannte Klasse"}`;
+  }
+  if (criterionId === "floodplain_soil_naturalness") {
+    const k = Math.round(value);
+    return `Klasse ${k} · ${FLOODPLAIN_NATURALNESS_DE[k] ?? "unbekannte Klasse"}`;
+  }
   switch (unit) {
     case "Flächenanteil":
       return `${INTEGER.format(value * 100)} % der Fläche`;

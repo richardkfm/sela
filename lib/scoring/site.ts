@@ -26,6 +26,8 @@ const TOTAL_UNIT: Readonly<Record<string, string>> = {
   "t CO₂-Äq./ha·a": "t CO₂-Äq./a",
   "MWh/ha·a": "MWh/a",
   "MWp/ha": "MWp",
+  // restore-landuse-v1: hectares of arable land per hectare of cell.
+  "ha/ha": "ha",
 };
 
 /** The unit of a per-hectare quantity once it is summed over hectares. Unknown units are an error, never guessed. */

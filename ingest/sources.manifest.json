@@ -320,6 +320,32 @@
         ],
         "$comment": "Phase B, decision-memo-agripv.md G5/G9, confirmed under the owner's decision of 2026-12-10 after the two G9 conditions were met on 2026-12-10: (1) licence — the dataset's metadata record (Geoportal Brandenburg / GDI-DE, fileid 6de36219-3e68-489e-8ebc-632e5ffb6dc9) lists 'Flächen der Bodenschätzung' and states dl-de/by-2-0, 'Quelle: © GeoBasis-DE/LGB, dl-de/by-2-0'; the BbgGeoNutzV of 23.12.2019, Anlage, names 'Bodenschätzung' in the free per-Landkreis NAS download and § 3 puts it under the Datenlizenz Deutschland; LGB's AGNB (Stand 20.03.2026) Nr. 6.1 asks for '© GeoBasis-DE/LGB (Jahr), dl-de/by-2-0, Daten geändert' and Nr. 2.4 for a note that the output is no official extract; (2) areal completeness — measured on the Uckermark run (docs/data/sources.md §2.16). One archive per Landkreis (~200 gzipped NAS tiles, EPSG:25833, Stichtag 01.10.2026, updated quarterly); 'ags' selects the Landkreis' archive for a Kreis region, a Land region fetches all. Pinned by byte count from HEAD requests on 2026-12-10."
       }
+    },
+    "lfu-bb-uesg": {
+      "status": "confirmed",
+      "docRow": "LfU Brandenburg Festgesetzte Überschwemmungsgebiete",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "single-file",
+        "url": "https://data.geobasis-bb.de/geofachdaten/Wasser/Hochwasser/uesg.zip",
+        "filename": "uesg.zip",
+        "pinnedBytes": 39102937,
+        "pinnedLastModified": "Thu, 03 Apr 2025 09:21:24 GMT",
+        "$comment": "Phase C2/C4, docs/domain/decision-memo-restore.md R4/R7 (decided 2026-12-10) and decision-memo-restore-options.md K5–K7 (decided 2026-12-14). Licence read in the archive's own documentation: 'Datenlizenz Deutschland – Namensnennung – Version 2.0', 'Daten LfU BB' plus Stand der Daten. Shapefile, 481 single-part polygons, EPSG:25833 with a height component, Fachlicher Stand August 2024. Pinned from the file fetched and read on 2026-12-14 (sha256 f0bee1e65e9c896c7b96ad506f5491d5b9ebbde09e0c2f3bc881362022030d71)."
+      }
+    },
+    "lfu-bb-auenboeden": {
+      "status": "confirmed",
+      "docRow": "LfU Brandenburg Ausprägung ausgewählter Funktionen von Böden in der Aue",
+      "licence": "dl-de/by-2-0",
+      "fetch": {
+        "kind": "single-file",
+        "url": "https://data.geobasis-bb.de/geofachdaten/Boden/auenboeden.zip",
+        "filename": "auenboeden.zip",
+        "pinnedBytes": 22598257,
+        "pinnedLastModified": "Mon, 25 Mar 2024 05:48:20 GMT",
+        "$comment": "Phase C2/C4, docs/domain/decision-memo-restore.md R4/R7 (decided 2026-12-10) and decision-memo-restore-options.md K5–K7, W5 (decided 2026-12-14). Licence read in the archive's own documentation: 'Datenlizenz – Deutschland Namensnennung Version 2.0', 'Daten LfU BB' plus Stand der Daten. Shapefile BOD_auenboeden_alle, 428 779 polygons in four themes (QUELLE), EPSG:25833, fachlicher Stand 18.01.2019. Pinned from the file fetched and read on 2026-12-14 (sha256 8593907ae479db630dca678044a50157b5532a2bdf85d1b745e2d0da63df0ef9)."
+      }
     }
   }
 }

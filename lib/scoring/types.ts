@@ -26,10 +26,15 @@ export const SCENARIOS: readonly Scenario[] = [
 /**
  * A restoration option of the catalogue (ADR-0013, lib/scoring/restore/options.ts).
  * `restore` is one scenario; an option key on its outcome rows says which
- * option a row belongs to. Phase C2 adds cropland_to_grassland, afforestation,
- * forest_conversion and floodplain, each behind the gate.
+ * option a row belongs to. Phase C2 added cropland_to_grassland, afforestation,
+ * forest_conversion and floodplain (decision-memo-restore-options.md, 2026-12-14).
  */
-export type RestoreOptionId = "peat_rewetting";
+export type RestoreOptionId =
+  | "peat_rewetting"
+  | "cropland_to_grassland"
+  | "afforestation"
+  | "forest_conversion"
+  | "floodplain";
 
 export type Technology = "pv" | "agripv" | "wind";
 

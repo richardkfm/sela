@@ -86,6 +86,21 @@ Only `peat_rewetting` is in the catalogue as of this ADR. The others are added w
 Phase C2, each behind the gate. **Order is fixed by the catalogue and never by gain.** sela does not
 rank the options (memo §2, option c, not taken).
 
+**Note, 2026-12-14 (C2 and C3, `restore-options-v2`).** All five keys are now in the catalogue, with
+the rules decided in `docs/domain/decision-memo-restore-options.md` (K1–K8). Three things were
+added without changing this decision:
+
+- **A Land context.** An option's rule takes the cell's Land as well as its criterion values
+  (`find(values, context)`), because the four new options are worked out for Brandenburg only (O1,
+  K8). Elsewhere they are *nicht geprüft* with that reason. The materialiser and the comparison
+  screen derive the Land from the region id.
+- **Cited texts per option.** Target text (R5), time bands (R6), context facts and what is not yet
+  modelled are held with the option in `lib/scoring/restore/options.ts`. The screens read them from
+  there. They are not columns of `restore_option`, so no migration was needed. The table still
+  carries name, description and rule as above.
+- **Outcome methods per option** (`docs/domain/scoring-criteria.md` §4.7): a method returns a value
+  only under the option it belongs to, and nothing under the others.
+
 ### 3. Why an option is offered — `restore_option_unit` and `restore_option_input`
 
 - `restore_option_unit` has `spatial_unit_id`, `option_id`, `status` and `catalogue_version`. Its
@@ -151,7 +166,8 @@ that applies on the cell, and it is never called without one.
 - Rows: `restore_option_unit` has one row per cell and option. For a Land of about 1.1 million cells
   and five options, that is about 5.5 million rows, each a few dozen bytes.
 - Time-to-effect (R6), target-biotope text (R5) and each option's facts are properties of an option
-  and its methods. They are not new keys, and they come in later steps of Phase C.
+  and its methods. They are not new keys. They were added in C3 (2026-12-14) as cited text in the
+  catalogue code (note under §2).
 
 ## Alternatives not taken
 

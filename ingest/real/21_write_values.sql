@@ -15,6 +15,10 @@
 --                                   carbon stock is not documented (scoring-criteria.md §4.1, V4)
 --   water_percolation,     medium — model output (ArcEGMO), Einsatzmaßstab ≤ 1:10 000
 --   water_root_zone_moisture
+--   floodplain_*_share     medium — LfU vector data (Überschwemmungsgebiete 1:2 500; Böden in der Aue
+--                                   from a 50 m grid)
+--   floodplain_soil_*_class low   — an LfU assessment from Bodenschätzung 1936–1954 and other maps,
+--                                   "immer zusätzlich vor Ort zu überprüfen" (decision-memo-restore-options.md §5)
 
 \set ON_ERROR_STOP on
 
@@ -24,6 +28,7 @@ SELECT rs.spatial_unit_id, rs.criterion_id, rs.source_id, rs.raw_value, rs.unit,
          WHEN rs.criterion_id = 'pv_slope' THEN 'low'
          WHEN rs.criterion_id = 'pv_land_cover' THEN CASE WHEN lc.share >= 0.5 THEN 'medium' ELSE 'low' END
          WHEN rs.criterion_id = 'agripv_farmland' THEN CASE WHEN fd.share >= 0.5 THEN 'medium' ELSE 'low' END
+         WHEN rs.criterion_id IN ('floodplain_soil_carbon_class', 'floodplain_soil_naturalness') THEN 'low'
          ELSE 'medium'
        END,
        :'method_version'

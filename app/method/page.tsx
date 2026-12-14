@@ -4,6 +4,7 @@
 // 3 (0.3.0) fixture data — see MethodNote.
 
 import { RESTORE_CATALOGUE_VERSION, RESTORE_OPTIONS } from "@/lib/scoring/restore/options";
+import { RestoreOptionDetails } from "@/components/RestoreOptionDetails";
 import Link from "next/link";
 import { MethodNote } from "@/components/MethodNote";
 import { PageShell } from "@/components/PageShell";
@@ -298,13 +299,17 @@ function RestoreOptionsSection() {
         {RESTORE_OPTIONS.map((option) => (
           <li key={option.id}>
             <strong>{option.nameDe}</strong> – Voraussetzung liegt vor, {option.appliesWhereDe} {option.descriptionDe}
+            <details>
+              <summary>Zielbild, Zeit bis zur Wirkung, Zusammenhang, noch nicht Modelliertes</summary>
+              <RestoreOptionDetails option={option} />
+            </details>
           </li>
         ))}
       </ol>
       <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-        Weitere Optionen – Umwandlung von Acker in extensives Dauergrünland, Erstaufforstung, Waldumbau, Auen- und
-        Gewässerrenaturierung – sind entschieden, aber noch nicht im Katalog. Wo keine Option zutrifft, sagt der
-        Szenarienvergleich das und nennt für jede Option den Grund.
+        Alle Optionen außer der Moorwiedervernässung sind bisher nur für Brandenburg ausgearbeitet; in Sachsen stehen sie
+        auf „nicht geprüft“. Wo mehrere Optionen vorliegen, schließen sie einander nicht aus und werden nie
+        zusammengezählt. Wo keine Option zutrifft, sagt der Szenarienvergleich das und nennt für jede Option den Grund.
       </p>
     </section>
   );

@@ -226,6 +226,36 @@ INSERT INTO source (
     '© GeoBasis-DE/LGB <Jahr>, dl-de/by-2-0 (ALKIS, Bodenschätzung) — kein amtlicher Nachweis aus dem Liegenschaftskataster',
     'https://www.govdata.de/dl-de/by-2-0',
     true
+  ),
+  -- Phase C2 (docs/domain/decision-memo-restore-options.md, decided 2026-12-14;
+  -- sources through the gate per decision-memo-restore.md R7, 2026-12-10). Both
+  -- archives' documentation asks for "Daten des Landesamtes für Umwelt
+  -- Brandenburg" or "Daten LfU BB" together with the Stand der Daten.
+  (
+    'lfu-bb-uesg',
+    'Festgesetzte Überschwemmungsgebiete (§ 100 BbgWG) im Land Brandenburg',
+    'Landesamt für Umwelt Brandenburg (LfU); Bereitstellung: LGB',
+    'Fachlicher Stand August 2024 (Dokumentation 29.10.2024); Zielmaßstab 1:2 500; nur bereits festgesetzte Gebiete',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Wasser/Hochwasser/uesg.zip',
+    'Daten des Landesamtes für Umwelt Brandenburg, Festgesetzte Überschwemmungsgebiete, Stand August 2024, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'lfu-bb-auenboeden',
+    'Ausprägung ausgewählter Funktionen von Böden in der Aue innerhalb der Kulisse der Hochwasserrisikogebiete (Brandenburg)',
+    'Landesamt für Umwelt Brandenburg (LfU); Bereitstellung: LGB',
+    'Fachlicher Stand 18.01.2019 (Dokumentation 22.03.2024); Kulisse: Hochwasserrisikogebiete 2019, „nur eine Teilsicht“ der Auenböden',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Boden/auenboeden.zip',
+    'Daten des Landesamtes für Umwelt Brandenburg, Böden in der Aue, Stand 18.01.2019, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
   )
 ON CONFLICT (id) DO UPDATE SET
   dataset                = EXCLUDED.dataset,

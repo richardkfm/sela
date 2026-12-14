@@ -2,7 +2,8 @@
 
 **Version band:** `0.3.x` · **Status:** **decided by the owner on 2026-12-14 — every
 recommendation K1–K8 and W1–W5 accepted as written (K1 DFBK, K5/K6 either dataset at share > 0,
-K4 CLC 312 only); not yet implemented** (Phase C2 of `docs/product/roadmap-agripv-restore.md`, owner's request of 2026-12-14:
+K4 CLC 312 only); implemented on 2026-12-14 as `restore-options-v2`
+(`docs/domain/scoring-criteria.md` §4.7)** (Phase C2 of `docs/product/roadmap-agripv-restore.md`, owner's request of 2026-12-14:
 *"Start C2 with the option rules memo"*, scope *"Rules + outcome wiring"*) · **Last updated:**
 2026-12-14
 

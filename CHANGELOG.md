@@ -25,6 +25,39 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — Restore: four more options with outcomes (Phases C2 and C3, `restore-options-v2`, 2026-12-14)
+
+The owner asked to *"bau C2 und C3 in einem Schritt"* after deciding K1–K8 and W1–W5 of
+`docs/domain/decision-memo-restore-options.md`. Details and Uckermark counts are in
+`docs/domain/scoring-criteria.md` §4.7.
+
+- **Catalogue `restore-options-v2`** (`lib/scoring/restore/options.ts`): `cropland_to_grassland`
+  and `afforestation` where the Feldblockkataster shows the cell mostly Ackerland on mineral soil;
+  `forest_conversion` where CLC 2018 class 312 dominates; `floodplain` where either LfU floodplain
+  dataset has a share > 0. The four are worked out for Brandenburg only, so each rule now takes the
+  cell's Land (`find(values, context)`, `restoreContextOf`). Each option carries cited target text,
+  time bands, context facts and what is not yet modelled.
+- **Outcome methods** (`lib/scoring/restore/outcomes.ts`): `mineral-soil-carbon-nir2026-v1` and
+  `afforestation-carbon-nir2026-v1` (NIR 2026, national means, confidence low; afforestation
+  biomass only) and `restore-landuse-v1` (arable area released). Under `status_quo` and `preserve`
+  they read 0 (W1).
+- **Sources confirmed** (`docs/data/sources.md` §2.17): `lfu-bb-uesg` and `lfu-bb-auenboeden` in the
+  manifest and the source seed. New ingest steps `ingest/real/18c_floodplain_sources.sh` and
+  `20d_sample_floodplain.sql` write four criteria: `floodplain_uesg_share`,
+  `floodplain_soil_share`, `floodplain_soil_carbon_class`, `floodplain_soil_naturalness`.
+- **Screens:** `components/RestoreOptionDetails.tsx` shows an applying option's target, time bands,
+  context and gaps on the cell comparison. The method page shows them for each option. Floodplain
+  classes read as *"Klasse 4 · bis 150 t C/ha"* and *"Klasse 3 · deutlich verändert"*.
+- **Tests:** `lib/scoring/__tests__/restore-outcomes.test.ts`; `restore-options.test.ts` covers
+  K1–K8 and W5.
+- **Docs:** `scoring-criteria.md` §4.7 rewritten; ADR-0013 note under §2; memo, roadmap,
+  `CLAUDE.md` §1 and `ingest/real/README.md` (which also lists the Agri-PV steps 18b and 20c now).
+
+### Changed — Restore (`restore-options-v2`)
+
+- The comparison's intro says the options do not exclude one another where several apply.
+- Released arable area sums to hectares in a site (`lib/scoring/site.ts`).
+
 ### Added — Restore: rules memo for the other four options (Phase C2, 2026-12-14)
 
 The owner asked to *"Start C2 with the option rules memo"*. They answered three questions: inspect

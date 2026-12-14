@@ -362,45 +362,85 @@ copy from DIN Media is pending), and for vertical systems **at least 90 %** farm
 (Fraunhofer ISE guide, p. 42). These are requirements, not predictions for the cell. Ground-mounted
 PV's farmland loss (`pv_farmland_loss`) stays ***noch nicht modelliert***: no source was read for it.
 
-### 4.7 Restore — the options catalogue (`restore-options-v1`)
+### 4.7 Restore — the options catalogue (`restore-options-v2`)
 
-**Implemented 2026-12-14 (Phase C1, ADR-0013).** Code: `lib/scoring/restore/options.ts`. `restore`
-lists every restoration option whose prerequisite is present in a cell. The options appear in fixed
-catalogue order, never ranked, and sela never picks one. Each cell has one finding per option:
-*Voraussetzung liegt vor*, *trifft nicht zu* (checked), or *nicht geprüft* (an input has no value
-there). The finding is stored with the criterion values it read. Outcome rows under `restore` exist
-only for the options that apply. A finding says the land type is present. It does not say that the
-option is permitted, funded, advisable or planned.
+**Implemented 2026-12-14** — Phase C1 (ADR-0013, `restore-options-v1`, peat only), then C2 and C3
+(`restore-options-v2`, the rules K1–K8 and the wiring W1–W5 of
+`decision-memo-restore-options.md`, decided by the owner on 2026-12-14). Code:
+`lib/scoring/restore/options.ts` (rules and cited texts), `lib/scoring/restore/outcomes.ts`
+(outcome methods).
+
+`restore` lists every restoration option whose prerequisite is present in a cell. The options appear
+in fixed catalogue order, never ranked, and sela never picks one; where several apply they do not
+exclude one another and are never summed. Each cell has one finding per option: *Voraussetzung
+liegt vor*, *trifft nicht zu* (checked), or *nicht geprüft* (an input has no value there, or the
+Land is not worked out). The finding is stored with the criterion values it read. Outcome rows
+under `restore` exist only for the options that apply. A finding says the land type is present. It
+does not say that the option is permitted, funded, advisable or planned. **Every option except
+`peat_rewetting` is worked out for Brandenburg only (O1, K8)**: elsewhere it is *nicht geprüft*
+with the reason *"Renaturierung ist bisher nur für Brandenburg ausgearbeitet"*.
 
 | Option | Prerequisite | Inputs | Outcomes under it |
 |---|---|---|---|
 | `peat_rewetting` *Moorwiedervernässung* | Peat soil in the cell per the LBGR Moorbodenkarte 2021 (`peat_share > 0`) | `peat_share`, `peat_organic_unassessed_share` | §4.1 rewetted factors (climate); water *noch nicht modelliert* (§4.2); energy and land use *trifft nicht zu* |
+| `cropland_to_grassland` *Umwandlung von Acker in extensives Dauergrünland* | Cell mostly Ackerland per the Feldblockkataster (`agripv_farmland = 1`), no peat, none of the unassessed organic class (K1–K3) | `agripv_farmland`, `peat_share`, `peat_organic_unassessed_share` | `mineral-soil-carbon-nir2026-v1`, `restore-landuse-v1` |
+| `afforestation` *Erstaufforstung* | Same rule as grassland conversion | same | `afforestation-carbon-nir2026-v1`, `restore-landuse-v1` |
+| `forest_conversion` *Waldumbau* | CORINE Land Cover 2018 class 312 (Nadelwald) dominant in the cell; 313 does not count (K4) | `pv_land_cover` | no quantity (R3); cited time band and target text |
+| `floodplain` *Auen- und Gewässerrenaturierung* | Share > 0 of a *festgesetztes Überschwemmungsgebiet* **or** of the LfU *Böden in der Aue* Kulisse (K5, K6) | `floodplain_uesg_share`, `floodplain_soil_share`; CPL and NAT classes shown as facts (W5) | gains *noch nicht modelliert* (R4) |
 
-On the Uckermark (117 191 cells, materialised 2026-12-14), `peat_rewetting` applies on 27 805 cells,
-does not apply on 87 267 and is *nicht geprüft* on 2 119.
+A cell with peat is *trifft nicht zu* for grassland conversion and afforestation, with the reason
+that rewetting is the option there (K3).
 
-The other options of `decision-memo-restore.md` are decided but not yet in the catalogue. They are
-added with their rules in Phase C2:
+**Outcome methods (C3, W1–W4).** Each is one metric, confidence as stated, all rows carry their
+inputs and citation (ADR-0008). Under `status_quo` and `preserve` each is 0 (W1: the inventory
+factors are already a difference to continued arable use; the method text says so); under
+`develop_*` none applies; under `restore` only the owning option carries a value.
 
-- `cropland_to_grassland`
-- `afforestation`
-- `forest_conversion`
-- `floodplain`
+| Method | Metric | Value (range) | Confidence | Source |
+|---|---|---|---|---|
+| `mineral-soil-carbon-nir2026-v1` | `mineral_soil_carbon_change` | −2.94 (−3.49 to −2.38) t CO₂-Äq./ha·a | low | UBA, NIR 2026, Table 395, pp. 740–741: arable → grassland on mineral soil, 0.801 t C/ha·a ± 18.88 %, over 20 years; × 44/12 |
+| `afforestation-carbon-nir2026-v1` | `forest_biomass_carbon_change` | −11.81 (−17.24 to −6.38) t CO₂-Äq./ha·a | low | NIR 2026, Table 351, p. 666: biomass 2.67 above + 0.55 below ground t C/ha·a; band ±46 %, the upper end of the RMSE 23–46 % of Table 369 (W3). Soil and dead wood *noch nicht modelliert* until the CRF check |
+| `restore-landuse-v1` | `arable_area_released` | 1 ha per ha of cell | medium | The cell's area where the Feldblockkataster shows it mostly Ackerland (W2) |
+
+Both carbon values are national means (*"bundesweit"* in the label). Whether Brandenburg's sandy
+sites grow less is not verified.
+
+**Cited texts, not outcome rows (R5, R6).** Each option carries in the catalogue a target text
+(*Zielbild*), cited time bands (*Zeit bis zur Wirkung – belegte Bänder, keine Berechnung*), context
+facts (*Dazu gehört*) and what is not yet modelled, each with its source. Nearest BKompV rows are
+named as nearest, never as the option's own band (W4). The texts are shown on the cell comparison
+under each applying option and on the method page.
+
+**Uckermark** (117 191 cells, materialised 2026-12-14, 585 955 findings):
+
+| Option | Applies | Does not apply | *Nicht geprüft* |
+|---|---|---|---|
+| `peat_rewetting` | 27 805 | 87 267 | 2 119 |
+| `cropland_to_grassland` | 50 338 | 65 770 | 1 083 |
+| `afforestation` | 50 338 | 65 770 | 1 083 |
+| `forest_conversion` | 17 363 | 99 828 | — |
+| `floodplain` | 6 412 | 110 779 | — |
+
+The three new methods each wrote 738 211 outcome rows.
 
 **Choices made in implementation, for the owner's review:**
 
 1. ***Nicht geprüft*, not *trifft nicht zu*, on soils the map does not classify.**
    `peat_organic_unassessed_share` puts Moorgley, Anmoorgley and unclassified soil into one class.
    Where a cell has no peat but some of that class, sela cannot tell organic-rich soil from an
-   unclassified one, so the option is *nicht geprüft*.
-   - Before this change, such a cell's restore balance read *noch nicht modelliert*.
-   - It now reads *keine Renaturierungsoption* together with that reason.
-   - *Trifft nicht zu* stands only where the map shows neither peat nor that class.
+   unclassified one, so rewetting — and, from v2, grassland conversion and afforestation — is
+   *nicht geprüft* there. *Trifft nicht zu* stands only where the map shows neither peat nor that
+   class.
 2. **Sachsen.** Sachsen has no peat map (`sources.md` §2.14), so every cell there is *nicht
-   geprüft* for rewetting. Its restore column says so, rather than showing *noch nicht modelliert*
-   as before.
+   geprüft* for rewetting; the four new options are *nicht geprüft* there because they are worked
+   out for Brandenburg only.
 3. **The site total of an option.** It is formed over the cells where the option applies. Its
-   delta against the status quo is taken over the same cells.
+   delta against the status quo is taken over the same cells. Released arable area sums to hectares.
+4. **Floodplain classes.** CPL and NAT are the dominant valid class (1–5) per cell; ties go to the
+   lower class. Polygons with the LfU's *Ausfallwert* −999 count towards the Kulisse share but not
+   towards a class. Both classes are shown with confidence `low`, the shares with `medium`.
+5. **The catalogue texts live in code**, not in the `restore_option` table, so the pages read them
+   from `RESTORE_OPTIONS`; no migration was needed.
 
 ## 5. What closes this document
 

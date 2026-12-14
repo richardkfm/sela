@@ -34,8 +34,12 @@ read at the source cited. Where that has not happened, the row says so.
 | MLEUV *Agrarantragsdaten* 2026, anonymised | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 — crop per cell, shown only (§2.16) |
 | MLUK *GLÖZ 2 Moor* Kulisse | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 — Agri-PV Prüfhinweis (§2.16) |
 | LGB ALKIS *Bodenschätzung* (NAS per Landkreis) | `dl-de/by-2-0` (metadata record, BbgGeoNutzV) | **Yes**, with attribution, change notice and *„kein amtlicher Nachweis“* | **Confirmed and ingested** 2026-12-10 — Acker-/Grünlandzahl, shown only (§2.16) |
+| LfU *Festgesetzte Überschwemmungsgebiete* | `dl-de/by-2-0` (archive documentation) | **Yes**, with attribution and Stand der Daten | **Confirmed and ingested** 2026-12-14 (K5–K7) — `floodplain` restore option (§2.17) |
+| LfU *Böden in der Aue* | `dl-de/by-2-0` (archive documentation) | **Yes**, with attribution and Stand der Daten | **Confirmed and ingested** 2026-12-14 (K5–K7, W5) — `floodplain` option, soil carbon and naturalness classes as facts (§2.17) |
 
-**The machine gate stands open for thirteen rows and closed for two.** The four Agri-PV rows
+**The machine gate stands open for fifteen rows and closed for two.** The two LfU floodplain rows
+(§2.17) were opened on 2026-12-14 by the owner's decision on K5–K7 of
+`docs/domain/decision-memo-restore-options.md`. Before that it stood open for thirteen. The four Agri-PV rows
 (§2.16) were opened on 2026-12-10 by the owner's decision on G9 of
 `docs/domain/decision-memo-agripv.md`. Before that it stood open for nine: The ninth,
 `lfulg-sn-schutzgebiete`, was opened on 2026-10-10 under the owner's instruction to add Sachsen
@@ -488,7 +492,9 @@ eingelesen* until one of these passes the gate (`docs/product/roadmap-planning-t
 Read on 2026-12-06 for `docs/domain/decision-memo-agripv.md` and `decision-memo-restore.md`
 (`docs/product/roadmap-agripv-restore.md`, Phase A). **None is confirmed in the manifest**; each
 waits for the owner's decision on the memos and for §7. *Since 2026-12-10 the first four rows (Agrarantrag, DFBK, GLÖZ 2,
-ALKIS Bodenschätzung) are confirmed and described in §2.16; the rest are unchanged.*
+ALKIS Bodenschätzung) are confirmed and described in §2.16. Since 2026-12-14 the two LfU
+floodplain rows (*Auenböden*, *Festgesetzte Überschwemmungsgebiete*) are confirmed and described
+in §2.17; the rest are unchanged.*
 
 | Candidate | Publisher, file | Licence as read | What is missing |
 |---|---|---|---|
@@ -500,8 +506,8 @@ ALKIS Bodenschätzung) are confirmed and described in §2.16; the rest are uncha
 | BGR *SQR1000* | BGR, `services.bgr.de/arcgis/rest/services/boden/sqr1000/MapServer` | **not read** (`resource.bgr.de`, `download.bgr.de` blocked) | Licence, files |
 | LBGR erosion hazard, water (DIN 19708, 5 m) and wind (DIN 19706, 2 m) | LBGR WCS `inspire.brandenburg.de/services/so_boerosion_wcs` (GetCapabilities HTTP 200) | dl-de/by-2-0, *"© LBGR, dl-de/by-2-0, (Daten geändert)"* (geoportal records `01226dbf-…`, `3bddcde7-…`) | Potential hazard without cover factor; not fetched |
 | LfU *Moorböden mit besonderer Funktionsausprägung* (`moor_bfap`) | LfU, `…/geofachdaten/Boden/moor_bfap.zip` (49 MB, 2023-02-14) | *"Datenlizenz – Deutschland Namensnennung Version 2.0"*, *"Daten des Landesamtes für Umwelt"* | Method report (LfU 2020) not read |
-| LfU *Ausprägung ausgewählter Funktionen von Böden in der Aue* (`auenboeden`) | LfU, `…/geofachdaten/Boden/auenboeden.zip` (22 MB, 2024-03-25) | as `moor_bfap` | Covers the *Hochwasserrisikogebiete* only. *Fields, classes and Uckermark coverage read 2026-12-14 (§6; `docs/domain/evidence/2026-12-14-restore-options/`); still not confirmed* |
-| LfU *Festgesetzte Überschwemmungsgebiete* | LfU, `…/geofachdaten/Wasser/Hochwasser/uesg.zip` (37 MB, 2025-04-03) | *"Datenlizenz Deutschland – Namensnennung – Version 2.0"* | Only rivers already *festgesetzt*. *Fields, cases and Uckermark coverage read 2026-12-14 (§6); still not confirmed* |
+| LfU *Ausprägung ausgewählter Funktionen von Böden in der Aue* (`auenboeden`) | LfU, `…/geofachdaten/Boden/auenboeden.zip` (22 MB, 2024-03-25) | as `moor_bfap` | Covers the *Hochwasserrisikogebiete* only. **Confirmed 2026-12-14 → §2.17** |
+| LfU *Festgesetzte Überschwemmungsgebiete* | LfU, `…/geofachdaten/Wasser/Hochwasser/uesg.zip` (37 MB, 2025-04-03) | *"Datenlizenz Deutschland – Namensnennung – Version 2.0"* | Only rivers already *festgesetzt*. **Confirmed 2026-12-14 → §2.17** |
 | LfU *Sensible Moore* (Stand 2008) | LfU, `…/geofachdaten/Wasser/Wasserhaushalt/sensible_moore.zip` | directory banner only | Old; nutrient-poor mires only |
 | LFB *Forstgrunddaten: Waldflächen* | LFB, GML `brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml` | *"Datenlizenz Deutschland Namensnennung 2.0"*, *"Landesbetrieb Forst Brandenburg"* (geoportal record `C071BF46-…`) | Extent only, no species |
 | DLR *Tree Species 2022*, *CropTypes*, *GrassLands* (10 m) | DLR EOC geoservice | *"License: CC BY 4.0"* (product pages) | Accuracy papers not read; not fetched |
@@ -528,6 +534,21 @@ cells where Feldblöcke cover at least half, 70 924 (99.3 %) have Bodenschätzun
 on average 93.2 % of the cell (median 99.7 %); 929 cells are covered less than half. It is complete
 enough to show per cell. **Open:** 78 objects carry an Acker-/Grünlandzahl of 0–6 (19 of them 0);
 their meaning was not checked against the GeoInfoDok, and they are averaged like the others.
+
+### 2.17 Floodplain sources, Brandenburg — confirmed 2026-12-14 (`restore-options-v2`)
+
+Confirmed by the owner's decision on K5–K7 and W5 of `docs/domain/decision-memo-restore-options.md`
+(2026-12-14), after the archives were read for the memo
+(`docs/domain/evidence/2026-12-14-restore-options/README.md`). Fetched, pinned in
+`ingest/sources.manifest.json`, staged by `ingest/real/18c_floodplain_sources.sh` (reprojected from
+EPSG:25833 to 25832, height dropped, geometry made valid), sampled by
+`ingest/real/20d_sample_floodplain.sql`, loaded for the Uckermark on 2026-12-14. Both
+`dl-de/by-2-0`; the attribution with Stand der Daten is in `ingest/seed_real_sources.sql`.
+
+| id | Artefact | Content as read | Use in sela |
+|---|---|---|---|
+| `lfu-bb-uesg` | `data.geobasis-bb.de/geofachdaten/Wasser/Hochwasser/uesg.zip`, 39 102 937 bytes, `Last-Modified: Thu, 03 Apr 2025 09:21:24 GMT`, sha256 `f0bee1e65e9c896c7b96ad506f5491d5b9ebbde09e0c2f3bc881362022030d71` | 481 polygons, *festgesetzte Überschwemmungsgebiete*, fachlicher Stand August 2024; `FLUSSGEB`, `ABSATZ`, `SATZ`, `STAND`. Uckermark: 12 polygons in the region's extent (Ucker, Untere Oder, Polder A/B and 10) | `floodplain_uesg_share` — share of the cell inside any area, all `SATZ`/`ABSATZ` cases together. Uckermark: 4 806 cells > 0 |
+| `lfu-bb-auenboeden` | `…/geofachdaten/Boden/auenboeden.zip`, 22 598 257 bytes, `Last-Modified: Mon, 25 Mar 2024 05:48:20 GMT`, sha256 `8593907ae479db630dca678044a50157b5532a2bdf85d1b745e2d0da63df0ef9` | `BOD_auenboeden_alle`, 428 779 polygons in four themes (`QUELLE`), fachlicher Stand 18.01.2019, Kulisse = *Hochwasserrisikogebiete* 2019. sela reads the themes `cpl` (carbon storage, classes 1–5) and `nat` (naturalness, 1–5); each theme is overlap-free (checked on the Uckermark: summed area equals union area). Uckermark: 9 453 polygons of the two themes | `floodplain_soil_share` (Kulisse share, either theme; Uckermark 5 970 cells > 0); `floodplain_soil_carbon_class` and `floodplain_soil_naturalness`, the dominant valid class per cell, shown as facts with confidence `low` (5 062 and 5 412 cells). Polygons with the *Ausfallwert* −999 count for the share but not for a class |
 
 ### 2.4 OpenStreetMap via Geofabrik — basemap, settlement geometry
 
@@ -852,6 +873,16 @@ what the public is told about real land.
 
 Entries record what was actually fetched and read, so a later session does not repeat a dead end or
 mistake an attempt for a confirmation.
+
+### 2026-12-14 (later), floodplain sources confirmed and loaded (§2.17)
+
+- **Confirmed** `lfu-bb-uesg` and `lfu-bb-auenboeden` in the manifest under the owner's decision of
+  2026-12-14 (K5–K7, W5). Fetched again through `ingest/01_fetch.sh`; size, `Last-Modified` and
+  sha256 matched the files read for the memo.
+- **Loaded** for the Uckermark: 12 `uesg` and 9 453 *Auenböden* polygons staged; 117 191 cells
+  sampled per criterion (counts in §2.17). `restore-options-v2` materialised (counts in
+  `docs/domain/scoring-criteria.md` §4.7).
+- **Removed** the scratch schema `inspect` and the scratch download directories of the memo.
 
 ### 2026-12-14, floodplain datasets inspected for the C2 memo (§2.15)
 

@@ -12,6 +12,17 @@ import type { OutcomeMethod } from "./method";
 import type { MetricOutcome } from "./peat-climate";
 import { PEAT_CLIMATE_CRITERIA, PEAT_CLIMATE_METHOD, peatClimateOutcomes } from "./peat-climate";
 import { WATER_CRITERIA, WATER_METHOD, waterOutcomes } from "./water";
+import {
+  AFFORESTATION_CARBON_CRITERIA,
+  AFFORESTATION_CARBON_METHOD,
+  MINERAL_SOIL_CARBON_CRITERIA,
+  MINERAL_SOIL_CARBON_METHOD,
+  RESTORE_LANDUSE_CRITERIA,
+  RESTORE_LANDUSE_METHOD,
+  afforestationCarbonOutcomes,
+  mineralSoilCarbonOutcomes,
+  restoreLandUseOutcomes,
+} from "../restore/outcomes";
 
 export interface CitedOutcomeMethod {
   readonly method: OutcomeMethod;
@@ -31,6 +42,10 @@ export const CITED_OUTCOME_METHODS: readonly CitedOutcomeMethod[] = [
   { method: AGRIPV_LANDUSE_METHOD, criteria: AGRIPV_LANDUSE_CRITERIA, compute: agripvLandUseOutcomes },
   { method: PEAT_CLIMATE_METHOD, criteria: PEAT_CLIMATE_CRITERIA, compute: peatClimateOutcomes },
   { method: WATER_METHOD, criteria: WATER_CRITERIA, compute: waterOutcomes },
+  // Phase C3 (decision-memo-restore-options.md W1–W3, 2026-12-14).
+  { method: MINERAL_SOIL_CARBON_METHOD, criteria: MINERAL_SOIL_CARBON_CRITERIA, compute: mineralSoilCarbonOutcomes },
+  { method: AFFORESTATION_CARBON_METHOD, criteria: AFFORESTATION_CARBON_CRITERIA, compute: afforestationCarbonOutcomes },
+  { method: RESTORE_LANDUSE_METHOD, criteria: RESTORE_LANDUSE_CRITERIA, compute: restoreLandUseOutcomes },
 ];
 
 export interface OutcomeRowWithInputs {
