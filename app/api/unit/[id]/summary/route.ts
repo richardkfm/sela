@@ -6,6 +6,7 @@
 // (ingest/07_materialize_scores.ts).
 
 import { NextResponse } from "next/server";
+import { getAgripvFact } from "@/lib/db/queries/agripv";
 import { getCriterionDefinition, listCriterionValuesForUnit } from "@/lib/db/queries/criteria";
 import { listHabitatOverlapsForUnits, regionHasHabitatData } from "@/lib/db/queries/habitat";
 import { municipalitiesForUnits } from "@/lib/db/queries/municipalities";
@@ -16,6 +17,7 @@ import { getSpatialUnitById } from "@/lib/db/queries/spatial-units";
 import { pilotRegionInfo } from "@/lib/pilot-region";
 import { listVerdictsForUnit } from "@/lib/db/queries/verdicts";
 import { CURRENT_METHOD_VERSION } from "@/lib/scoring/method-version";
+import { agripvFlags } from "@/lib/scoring/agripv-rules";
 import { protectionFlags } from "@/lib/scoring/protection-flags";
 import { readLandCover } from "@/lib/scoring/verdict-text";
 
@@ -26,7 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const unit = await getSpatialUnitById(id);
   if (!unit) return NextResponse.json({ error: "unit not found" }, { status: 404 });
 
-  const [verdicts, measured, values, overlaps, municipalities, habitat, hasHabitatData] = await Promise.all([
+  const [verdicts, measured, values, overlaps, municipalities, habitat, hasHabitatData, agripvFact] = await Promise.all([
     listVerdictsForUnit(id, CURRENT_METHOD_VERSION),
     getPreviewUnit(id),
     listCriterionValuesForUnit(id),
@@ -34,6 +36,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     municipalitiesForUnits([id]),
     listHabitatOverlapsForUnits([id]),
     regionHasHabitatData(unit.pilotRegion),
+    getAgripvFact(id),
   ]);
   const landCoverValue = values.find((v) => v.criterionId === "pv_land_cover");
   const strictShare = values.find((v) => v.criterionId === "pv_protection_status")?.value;
@@ -66,5 +69,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     // Nature capital as categories (roadmap Step 4): one line; the parcel page lists the biotopes.
     habitat: hasHabitatData ? habitatSummaryDe(summariseHabitat(habitatFacts(habitat))) : null,
     flags: strictShare === undefined ? [] : protectionFlags(overlaps, strictShare).map((f) => f.shortDe),
+    // Prüfhinweise that apply to Agri-PV only (agripv-v1: EEG conditions for besondere Solaranlagen).
+    agripvFlags: agripvFlags(agripvFact, overlaps, habitat).map((f) => f.shortDe),
   });
 }

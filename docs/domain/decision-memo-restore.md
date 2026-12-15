@@ -1,9 +1,13 @@
 # Decision memo — `restore` in Brandenburg: four options, a habitat scale, time-to-effect
 
-**Version band:** `0.3.x` · **Status:** **options for the owner; nothing implemented.** Phase A of
+**Version band:** `0.3.x` · **Status:** **decided by the owner on 2026-12-10 — every
+recommendation R0–R7 accepted as written (R2: the German inventory factor; R5: option a, categories
+plus target text); implementation started 2026-12-14 with R0 (ADR-0013, Phase C1); Phase C done on 2026-12-14 with C4
+(R1–R3 and R7: `moor_bfap`, LBGR erosion and LFB forest areas through the gate,
+`restore-options-v3`; `docs/domain/scoring-criteria.md` §4.7)** · Phase A of
 `docs/product/roadmap-agripv-restore.md` (owner's decisions O1–O4 of 2026-12-06: Brandenburg only;
 four options — peat rewetting, cropland → extensive grassland, forest, floodplains and waters;
-research a habitat points scale; memos first) · **Last updated:** 2026-12-06
+research a habitat points scale; memos first) · **Last updated:** 2026-12-14
 
 `mvp.md` §5 asks `restore` for *"realistic restoration options for this land type, with the outcome
 uplift each would deliver and an indicative time-to-effect"*. Today it holds one option on one
@@ -26,6 +30,13 @@ Biotoptypen und -werte der BKompV (Anlage 2) in die Landesbiotoptypenliste Brand
 11.08.2020"* (`bfn.de/…/BKOMP-VO/bkomp-vo.zip`; 588 rows, 437 with a value). What that does and does
 not settle is in R5.
 
+> **Decided 2026-12-10.** The owner accepted every recommendation in this memo, asked through the
+> `CLAUDE.md` §3 gate in the session: R0 b) an option key on the outcome row, behind a new ADR;
+> R1; R2 the German inventory factor (IPCC Tier 1 not used); R3; R4; R5 a) categories, target
+> biotope as cited text and development-time band — **D5 stands**, BKompV points only once the four
+> conditions of §4 are met and the owner decides again; R6; R7. The questions for third parties (§7)
+> are the owner's to send.
+
 ## 2. The question underneath every option — R0, several options per cell
 
 `restore` is one scenario with one outcome row per dimension (ADR-0008). Four options mean a cell
@@ -38,6 +49,9 @@ sela picks one.
 | a) one scenario per option (`restore_rewet`, `restore_grassland`, …) | Simple to query; the "four futures" become up to eight columns | |
 | b) **an option key on the outcome row** (`restore` + `option_id`), options listed per cell where their land type applies | Keeps the four scenarios; the comparison shows *restore* as a group of options | **b)**, recorded as a new ADR before any code |
 | c) one "best" option per cell | sela would be choosing — against `CLAUDE.md` §4.5 | not recommended |
+
+> **Implemented 2026-12-14** as `docs/architecture/adr-0013-restore-options.md`. In it, *Waldumbau*
+> and *Erstaufforstung* are two option keys, so there are five keys for four options.
 
 ## 3. The four options
 

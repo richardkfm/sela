@@ -16,8 +16,9 @@
 import { CITED_OUTCOME_METHODS } from "./nature";
 import type { OutcomeMetricInfo } from "./nature/method";
 import { computeOutcomeDelta } from "./outcomes";
+import { inCatalogueOrder } from "./restore/options";
 import { OUTCOME_DIMENSIONS, SCENARIOS } from "./types";
-import type { Confidence, OutcomeDimension, OutcomeRow, Scenario } from "./types";
+import type { Confidence, OutcomeDimension, OutcomeRow, RestoreOptionId, Scenario } from "./types";
 
 export const DIMENSION_LABEL_DE: Record<OutcomeDimension, string> = {
   energy: "Energie",
@@ -50,6 +51,28 @@ export function formatOutcomeNumber(value: number, unit: string | null): string 
   const format = unit && WHOLE_UNITS.has(unit) ? INTEGER : unit && TWO_SIGNIFICANT_UNITS.has(unit) ? TWO_SIGNIFICANT : UP_TO_ONE_DECIMAL;
   const text = format.format(value).replace("-", "−");
   return /^−0([,.]0*)?$/.test(text) ? text.slice(1) : text;
+}
+
+/**
+ * A range "low bis high", or null where both ends read the same. A range that
+ * crosses zero (dead wood under afforestation: −0.90 to +0.07) gets one number of
+ * decimals for both ends, two significant digits on the larger end, and a "+" on
+ * the upper end, so neither end reads more precise than the other and the sign
+ * change is visible.
+ */
+export function formatOutcomeRange(low: number, high: number, unit: string | null): string | null {
+  let lowText = formatOutcomeNumber(low, unit);
+  let highText = formatOutcomeNumber(high, unit);
+  if (low < 0 && high > 0) {
+    if (!(unit && WHOLE_UNITS.has(unit))) {
+      const decimals = Math.max(0, 1 - Math.floor(Math.log10(Math.max(-low, high))));
+      const fixed = new Intl.NumberFormat("de-DE", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      lowText = fixed.format(low).replace("-", "−");
+      highText = fixed.format(high);
+    }
+    highText = `+${highText}`;
+  }
+  return lowText === highText ? null : `${lowText} bis ${highText}`;
 }
 
 export function formatOutcomeUnit(unit: string | null): string {
@@ -99,9 +122,8 @@ export function describeOutcomeCell(
   const value = outcome.value!;
   const { unit } = outcome;
   const hasRange = outcome.valueLow !== null && outcome.valueHigh !== null;
-  const low = hasRange ? formatOutcomeNumber(outcome.valueLow!, unit) : null;
-  const high = hasRange ? formatOutcomeNumber(outcome.valueHigh!, unit) : null;
-  const showRange = hasRange && low !== high;
+  const rangeText = hasRange ? formatOutcomeRange(outcome.valueLow!, outcome.valueHigh!, unit) : null;
+  const showRange = rangeText !== null;
 
   let deltaText: string | null = null;
   if (baseline && outcome.scenario !== "status_quo") {
@@ -115,12 +137,44 @@ export function describeOutcomeCell(
 
   return {
     kind: "value",
-    valueText: showRange ? withUnit(`${low} bis ${high}`, unit) : withUnit(formatOutcomeNumber(value, unit), unit),
+    valueText: rangeText !== null ? withUnit(rangeText, unit) : withUnit(formatOutcomeNumber(value, unit), unit),
     centralText: showRange ? `Mittel ${formatOutcomeNumber(value, unit)}` : null,
     // A modelled row always has one (0002_domain_schema.sql, outcome CHECK).
     confidence: outcome.confidence!,
     deltaText,
   };
+}
+
+/**
+ * One column of the comparison (ADR-0013 §5): a scenario, and under restore
+ * one column per restoration option, in catalogue order — never by gain. A
+ * restore column without an option is restore as one scenario: the fixture's,
+ * or a cell where no option applies (the page then says why).
+ */
+export interface ComparisonColumn {
+  readonly key: string;
+  readonly scenario: Scenario;
+  readonly restoreOption: RestoreOptionId | null;
+}
+
+export function columnKey(scenario: Scenario, restoreOption: RestoreOptionId | null): string {
+  return restoreOption === null ? scenario : `${scenario}:${restoreOption}`;
+}
+
+/** Every scenario, restore expanded into the given options (or one column if there are none). */
+export function comparisonColumns(restoreOptions: Iterable<RestoreOptionId>): ComparisonColumn[] {
+  const options = inCatalogueOrder(restoreOptions);
+  return SCENARIOS.flatMap((scenario): ComparisonColumn[] => {
+    if (scenario !== "restore" || options.length === 0) {
+      return [{ key: columnKey(scenario, null), scenario, restoreOption: null }];
+    }
+    return options.map((restoreOption) => ({ key: columnKey(scenario, restoreOption), scenario, restoreOption }));
+  });
+}
+
+/** The restoration options the given rows carry. */
+export function restoreOptionsIn(outcomes: readonly OutcomeRow[]): RestoreOptionId[] {
+  return inCatalogueOrder(outcomes.flatMap((o) => (o.restoreOption === null ? [] : [o.restoreOption])));
 }
 
 export interface ComparisonLine {
@@ -130,21 +184,27 @@ export interface ComparisonLine {
   readonly metricLabelDe: string | null;
   /** The cited method this line comes from, or null. */
   readonly methodVersion: string | null;
-  readonly cells: Readonly<Record<Scenario, OutcomeCell>>;
+  /** One cell per column, keyed by ComparisonColumn.key. */
+  readonly cells: Readonly<Record<string, OutcomeCell>>;
 }
 
 /**
  * The comparison table's rows, dimension by dimension in the product's
- * order, metric by metric in each method's own order.
+ * order, metric by metric in each method's own order; one cell per column.
+ * The columns default to every scenario with restore expanded into the
+ * options the rows carry.
  */
-export function buildComparisonLines(outcomes: readonly OutcomeRow[]): ComparisonLine[] {
+export function buildComparisonLines(
+  outcomes: readonly OutcomeRow[],
+  columns: readonly ComparisonColumn[] = comparisonColumns(restoreOptionsIn(outcomes)),
+): ComparisonLine[] {
   const lines: ComparisonLine[] = [];
   const cellsFor = (rows: readonly OutcomeRow[], info?: OutcomeMetricInfo) => {
-    const byScenario = new Map(rows.map((r) => [r.scenario, r]));
-    const baseline = byScenario.get("status_quo");
+    const byColumn = new Map(rows.map((r) => [columnKey(r.scenario, r.restoreOption), r]));
+    const baseline = byColumn.get("status_quo");
     return Object.fromEntries(
-      SCENARIOS.map((s) => [s, describeOutcomeCell(byScenario.get(s), baseline, info)]),
-    ) as Record<Scenario, OutcomeCell>;
+      columns.map((c) => [c.key, describeOutcomeCell(byColumn.get(c.key), baseline, info)]),
+    ) as Record<string, OutcomeCell>;
   };
 
   for (const dimension of OUTCOME_DIMENSIONS) {

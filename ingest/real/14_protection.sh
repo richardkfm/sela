@@ -28,10 +28,14 @@ load() {
   # load <file> <category> <sql field list ending in AS name, AS area_code> [where]
   file="$1"; category="$2"; fields="$3"; where="${4:-}"
   table=$(ogrinfo -ro -q "$file" | sed -n 's/^1: \([^ ]*\).*/\1/p')
+  # The geometry column's name depends on how GDAL wrote the GeoPackage
+  # (`geometry`, or the WFS's own `the_geom`); read it rather than assume it.
+  geomcol=$(ogrinfo -ro -so "$file" "$table" | sed -n 's/^Geometry Column = //p')
+  geomcol="${geomcol:-geometry}"
   ogr2ogr -f PostgreSQL "PG:$DATABASE_URL" "$file" \
     -lco GEOMETRY_NAME=geom -nln staging.protection -append -update \
     -t_srs EPSG:25832 -nlt CONVERT_TO_LINEAR -nlt MULTIPOLYGON -makevalid \
-    -dialect sqlite -sql "SELECT geometry AS the_geom, '$category' AS category, $fields FROM \"$table\" $where"
+    -dialect sqlite -sql "SELECT \"$geomcol\" AS the_geom, '$category' AS category, $fields FROM \"$table\" $where"
   echo "  protection: $category loaded from $(basename "$file")"
 }
 

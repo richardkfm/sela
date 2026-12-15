@@ -55,6 +55,14 @@ resolves.
 
 ## 2. Agrivoltaics (`develop_agripv`)
 
+**Implemented 2026-12-10 as `agripv-v1` for Brandenburg** (`docs/domain/decision-memo-agripv.md`,
+G1–G9 decided by the owner that day; rules in §6.3, outcomes in §4.5 and §4.6). The candidate
+criteria below resolved as follows: crop shade response and soil quality are **shown as facts, not
+scored** (the crop changes with the rotation; sela sets no direction for soil quality);
+`agripv_field_geometry` and `agripv_continued_ag_use` stay without a source. The one new
+criterion is `agripv_farmland` (§6.3). Where a Land has no Feldblockkataster in sela (Sachsen),
+Agri-PV is classified as ground-mounted PV, and the interface says so.
+
 Criteria named in `docs/product/mvp.md` §4.2 — all PV criteria above apply
 (`applies_to` includes `develop_agripv` for each), plus:
 
@@ -319,12 +327,183 @@ the owner's delegation, pending confirmation).** Code: `lib/scoring/energy/pv-yi
 | Scenario | Both metrics |
 |---|---|
 | `develop_pv` | Modelled where the PV class is *ohne Einschränkung* or *eingeschränkt*; ***trifft nicht zu*** where it is *ausgeschlossen* or *nicht vorgesehen*; yield not modelled without an irradiation value |
-| `develop_agripv`, `develop_wind` | `not_modelled` — no cited density or yield |
+| `develop_agripv` | ***trifft nicht zu*** since 2026-12-10 — Agri-PV has its own method (§4.5). Before that `not_modelled`; the method version was kept, because no PV number changed |
+| `develop_wind` | `not_modelled` — no cited density or yield |
 | `status_quo`, `preserve`, `restore` | ***trifft nicht zu*** — no new plant in this scenario |
 
 Confidence `low` everywhere. The range combines the factors' bounds in the direction that widens
 it and is always shown. **It does not rank Uckermark cells:** central values span 3.3 %, and every
 cell's range contains the region's best central value.
+
+### 4.5 Energy — `agripv-yield-v1` (`develop_agripv`)
+
+**Implemented 2026-12-10 (G7).** Code: `lib/scoring/energy/agripv-yield.ts`. Categories after
+DIN SPEC 91434:2021-05 §4 — Kategorie I elevated (clearance ≥ 2.10 m, farming under the modules),
+Kategorie II ground-level including vertical (farming between the rows).
+
+| Metric | Unit | Value (range) | Source |
+|---|---|---|---|
+| `agripv_capacity_kat1` | MWp/ha | 0.65 (0.5–0.8) | Fraunhofer ISE, *Agri-Photovoltaik … Leitfaden*, 4. Aufl. Juni 2025, p. 56 |
+| `agripv_capacity_kat2` | MWp/ha | 0.34 (0.25–0.43) | Same, p. 56 |
+| `agripv_annual_yield_kat1` | MWh/ha·a | GHI × transposition × PR × capacity, all as ranges | pv-yield-v1's factors (§4.4) — this **assumes** elevated systems face south at 20°–25°; the method says so |
+| `agripv_annual_yield_kat2` | MWh/ha·a | ***noch nicht modelliert*** | No citable specific yield for vertical east–west systems was found |
+
+Modelled where the Agri-PV class is *ohne Einschränkung*; ***trifft nicht zu*** where it is
+*ausgeschlossen* or *nicht vorgesehen* and in every other scenario; not run (null) where the Land has
+no Feldblockkataster. Confidence `low`.
+
+### 4.6 Land use — `agripv-landuse-v1`
+
+**Implemented 2026-12-10 (G8).** Code: `lib/scoring/land-use/agripv-din-spec.ts`. The
+requirements a plant must meet to count as Agri-PV, stated without a range, confidence `medium`:
+land lost to farming **at most 10 %** (Kategorie I) and **15 %** (Kategorie II), crop yield
+**at least 66 %** of the reference (DIN SPEC 91434:2021-05, read in a third-party copy; sela's own
+copy from DIN Media is pending), and for vertical systems **at least 90 %** farmable area
+(Fraunhofer ISE guide, p. 42). These are requirements, not predictions for the cell. Ground-mounted
+PV's farmland loss (`pv_farmland_loss`) stays ***noch nicht modelliert***: no source was read for it.
+
+### 4.7 Restore — the options catalogue (`restore-options-v3`)
+
+**Implemented 2026-12-14** — Phase C1 (ADR-0013, `restore-options-v1`, peat only), then C2 and C3
+(`restore-options-v2`, the rules K1–K8 and the wiring W1–W5 of
+`decision-memo-restore-options.md`, decided by the owner on 2026-12-14), then C4
+(`restore-options-v3`, 2026-12-14: the sources of R1–R3 and R7 of `decision-memo-restore.md`
+through the gate, built on the owner's instruction to follow the recommendations; the choices are
+listed below). Code:
+`lib/scoring/restore/options.ts` (rules and cited texts), `lib/scoring/restore/outcomes.ts`
+(outcome methods).
+
+`restore` lists every restoration option whose prerequisite is present in a cell. The options appear
+in fixed catalogue order, never ranked, and sela never picks one; where several apply they do not
+exclude one another and are never summed. Each cell has one finding per option: *Voraussetzung
+liegt vor*, *trifft nicht zu* (checked), or *nicht geprüft* (an input has no value there, or the
+Land is not worked out). The finding is stored with the criterion values it read. Outcome rows
+under `restore` exist only for the options that apply. A finding says the land type is present. It
+does not say that the option is permitted, funded, advisable or planned. **Every option except
+`peat_rewetting` is worked out for Brandenburg only (O1, K8)**: elsewhere it is *nicht geprüft*
+with the reason *"Renaturierung ist bisher nur für Brandenburg ausgearbeitet"*.
+
+| Option | Prerequisite | Inputs | Outcomes under it |
+|---|---|---|---|
+| `peat_rewetting` *Moorwiedervernässung* | Peat soil in the cell per the LBGR Moorbodenkarte 2021 (`peat_share > 0`) | `peat_share`, `peat_organic_unassessed_share`; LfU `moor_bfap` naturalness and carbon class shown as facts (C4) | §4.1 rewetted factors (climate); water *noch nicht modelliert* (§4.2); energy and land use *trifft nicht zu* |
+| `cropland_to_grassland` *Umwandlung von Acker in extensives Dauergrünland* | Cell mostly Ackerland per the Feldblockkataster (`agripv_farmland = 1`), no peat, none of the unassessed organic class (K1–K3) | `agripv_farmland`, `peat_share`, `peat_organic_unassessed_share`; LBGR erosion level, water and wind, shown as facts (C4) | `mineral-soil-carbon-nir2026-v1`, `restore-landuse-v1` |
+| `afforestation` *Erstaufforstung* | Same rule as grassland conversion | same | `afforestation-carbon-nir2026-v2` (three pools), `restore-landuse-v1` |
+| `forest_conversion` *Waldumbau* | CORINE Land Cover 2018 class 312 (Nadelwald) dominant in the cell; 313 does not count (K4); **and** the LFB forest areas cover at least half the cell (C4) | `pv_land_cover`, `forest_lfb_share` | no quantity (R3); cited time band and target text |
+| `floodplain` *Auen- und Gewässerrenaturierung* | Share > 0 of a *festgesetztes Überschwemmungsgebiet* **or** of the LfU *Böden in der Aue* Kulisse (K5, K6) | `floodplain_uesg_share`, `floodplain_soil_share`; CPL and NAT classes shown as facts (W5) | gains *noch nicht modelliert* (R4) |
+
+A cell with peat is *trifft nicht zu* for grassland conversion and afforestation, with the reason
+that rewetting is the option there (K3).
+
+**Outcome methods (C3, W1–W4).** Each is one metric, confidence as stated, all rows carry their
+inputs and citation (ADR-0008). Under `status_quo` and `preserve` each is 0 (W1: the inventory
+factors are already a difference to continued arable use; the method text says so); under
+`develop_*` none applies; under `restore` only the owning option carries a value.
+
+| Method | Metric | Value (range) | Confidence | Source |
+|---|---|---|---|---|
+| `mineral-soil-carbon-nir2026-v1` | `mineral_soil_carbon_change` | −2.94 (−3.49 to −2.38) t CO₂-Äq./ha·a | low | UBA, NIR 2026, Table 395, pp. 740–741: arable → grassland on mineral soil, 0.801 t C/ha·a ± 18.88 %, over 20 years; × 44/12 |
+| `afforestation-carbon-nir2026-v2` | `forest_biomass_carbon_change` | −11.81 (−17.24 to −6.38) t CO₂-Äq./ha·a | low | NIR 2026, Table 351, p. 666: biomass 2.67 above + 0.55 below ground t C/ha·a; band ±46 %, the upper end of the RMSE 23–46 % of Table 369 (W3) |
+| ″ | `forest_mineral_soil_carbon_change` | −4.26 t CO₂-Äq./ha·a, **no range** | low | NIR 2026, Table 375, p. 705 (German edition p. 717), column 4.A.2.1 cropland → forest, Germany 2024: 1.161 t C/ha·a, litter included (*IE*, Table 374). The NIR publishes no uncertainty for it |
+| ″ | `forest_dead_wood_carbon_change` | −0.41 (−0.90 to +0.07) t CO₂-Äq./ha·a | low | NIR 2026, Table 360, p. 677: land converted to forest, 2018–2024, 0.113 t C/ha·a; RMSE 117.84 % for afforestation 2012–2017 (Table 371, p. 700). **The band crosses zero** |
+| `restore-landuse-v1` | `arable_area_released` | 1 ha per ha of cell | medium | The cell's area where the Feldblockkataster shows it mostly Ackerland (W2) |
+
+All carbon values are national means (*"bundesweit"* in the label). Whether Brandenburg's sandy
+sites grow less is not verified. The three afforestation pools are three figures, **never summed**
+(owner's choice, 2026-12-14): their uncertainties are of different kinds, and one has none
+published. `afforestation-carbon-nir2026-v1` (biomass only) is retired; its rows are deleted by
+`ingest/real/seed_nature_criteria.sql`.
+
+**Facts, not rules (C4).** Four classes join a finding's inputs **only where the option applies**,
+and never change its status (`withFacts` in `options.ts`):
+
+| Criterion | Source | Per cell | Shown under | Confidence |
+|---|---|---|---|---|
+| `moor_bfap_naturalness` | LfU *Moorböden mit besonderer Funktionsausprägung*, `INAT` | dominant valid class 1–5 (*naturnah* … *vollständig überprägt*), ties to the lower | `peat_rewetting` | low |
+| `moor_bfap_carbon_class` | same, `ICPL` | dominant valid class 1–5 (*extrem hoch, über 2000 t/ha* … *gering bis mittel, unter 250 t/ha*) | `peat_rewetting` | low |
+| `erosion_water_class` | LBGR, *Gefährdungsstufen Wassererosion (RxKxSxL)* | most frequent level 0–6 of the 10 m samples, where valid samples cover at least half the cell | `cropland_to_grassland`, `afforestation` | low |
+| `erosion_wind_class` | LBGR, *Gefährdungsstufen Winderosion* | the same, levels 0–5 | `cropland_to_grassland`, `afforestation` | low |
+
+Rewetting carries the LfU's own caveat as context: the classes give *"Hinweise auf Suchräume für
+Erhaltungs- und Entwicklungsmaßnahmen"*, no order of priority, and are to be checked *"immer vor
+Ort"*. The erosion levels describe the hazard *"ohne Berücksichtigung von landwirtschaftlichen
+Bewirtschaftungsmaßnahmen"*, that is, where open soil is at risk, not how much a permanent cover
+avoids. *Vermiedene Erosion* stays *noch nicht modelliert*.
+
+**Waldumbau (C4).** `forest_conversion` reads in this order. Outside Brandenburg it is *nicht
+geprüft*. Without a land-cover value it is *nicht geprüft*. A class other than 312 gives *trifft
+nicht zu*. If the LFB value is missing, it is *nicht geprüft* (*"Nadelwald laut CORINE; die
+Forstgrunddaten des Landesbetriebs Forst liegen für dieses Gebiet nicht vor"*). A share below 0.5
+gives *trifft nicht zu* (*"… laut Forstgrunddaten des Landesbetriebs Forst überwiegend keine
+Forstfläche"*). Otherwise it *applies*. The LFB file does not separate *Wald nach § 2 LWaldG* from
+*sonstige Betriebsflächen*, so the text says *Forstfläche*.
+
+**Cited texts, not outcome rows (R5, R6).** Each option carries in the catalogue a target text
+(*Zielbild*), cited time bands (*Zeit bis zur Wirkung – belegte Bänder, keine Berechnung*), context
+facts (*Dazu gehört*) and what is not yet modelled, each with its source. Nearest BKompV rows are
+named as nearest, never as the option's own band (W4). The texts are shown on the cell comparison
+under each applying option and on the method page.
+
+**Uckermark** (117 191 cells, materialised 2026-12-14 with `restore-options-v3`, 585 955 findings):
+
+| Option | Applies | Does not apply | *Nicht geprüft* |
+|---|---|---|---|
+| `peat_rewetting` | 27 805 | 87 267 | 2 119 |
+| `cropland_to_grassland` | 50 338 | 65 770 | 1 083 |
+| `afforestation` | 50 338 | 65 770 | 1 083 |
+| `forest_conversion` | 16 711 (v2: 17 363) | 100 480 | — |
+| `floodplain` | 6 412 | 110 779 | — |
+
+Of the 17 363 cells where Waldumbau applied in v2, 652 have the LFB forest areas on less than half
+the cell (23 on none). With v3, `mineral-soil-carbon-nir2026-v1` and `restore-landuse-v1` each wrote
+737 559 outcome rows (v2: 738 211, one restore row fewer per cell that lost Waldumbau), and
+`afforestation-carbon-nir2026-v2` wrote 2 212 677 (three metrics). The facts reach 19 104 of
+the 27 805 rewetting cells (peat classes) and 50 327 of the 50 338 cells where grassland
+conversion and afforestation apply (an erosion level). Counts per source are in `docs/data/sources.md` §2.18.
+
+**Choices made in implementation, for the owner's review:**
+
+1. ***Nicht geprüft*, not *trifft nicht zu*, on soils the map does not classify.**
+   `peat_organic_unassessed_share` puts Moorgley, Anmoorgley and unclassified soil into one class.
+   Where a cell has no peat but some of that class, sela cannot tell organic-rich soil from an
+   unclassified one, so rewetting — and, from v2, grassland conversion and afforestation — is
+   *nicht geprüft* there. *Trifft nicht zu* stands only where the map shows neither peat nor that
+   class.
+2. **Sachsen.** Sachsen has no peat map (`sources.md` §2.14), so every cell there is *nicht
+   geprüft* for rewetting; the four new options are *nicht geprüft* there because they are worked
+   out for Brandenburg only.
+3. **The site total of an option.** It is formed over the cells where the option applies. Its
+   delta against the status quo is taken over the same cells. Released arable area sums to hectares.
+4. **Floodplain classes.** CPL and NAT are the dominant valid class (1–5) per cell; ties go to the
+   lower class. Polygons with the LfU's *Ausfallwert* −999 count towards the Kulisse share but not
+   towards a class. Both classes are shown with confidence `low`, the shares with `medium`.
+5. **The catalogue texts live in code**, not in the `restore_option` table, so the pages read them
+   from `RESTORE_OPTIONS`; no migration was needed.
+
+**Choices made in C4, for the owner's review** (evidence:
+`docs/domain/evidence/2026-12-14-restore-c4/README.md`):
+
+6. **LFB threshold at half the cell.** The same "mostly" as the Feldblockkataster rule (K1). The
+   LFB data do not separate *Wald* from *sonstige Betriebsflächen*, so a cell can count as forest
+   area because of a forestry yard.
+7. **Water erosion from RxKxSxL**, the layer with slope length, not RxKxS. Both are published; the
+   one with slope length is the fuller DIN 19708 factor set.
+8. **Wind value 15 is no class.** The wind coverage carries a value 15 that no legend or record
+   explains (open, to ask the LBGR).
+9. **Erosion sampled at 10 m by the server**, nearest neighbour, written where valid samples cover
+   at least half the cell. The level is the most frequent, not the highest, so a small steep strip
+   in a cell does not show.
+10. **Dead wood from Table 360 (0.113, all land converted to forest, 2018–2024)**, not the
+    0.1 of the cropland column of Table 373, which is rounded to one decimal. **Mineral soil from
+    the cropland column for 2024 alone** (1.161), shown without a range because none is published.
+11. **Biomass stays at 3.22 t C/ha·a** (Table 351, W3). Germany's cropland → forest figure for 2024
+    in Table 372 is 2.62. Which of the two fits a new planting better was not settled; switching
+    would change a decided value (W3), so v2 keeps it and names the other.
+12. **`moor_bfap` from the area layer only.** The point layer (soil profiles) and the two layers of
+    unassessed peat are not read. A cell with a class but no peat in the Moorbodenkarte shows
+    nothing, because the facts join only an applying rewetting finding.
+13. **A range that crosses zero** is written with the same number of decimals at both ends (two
+    significant digits on the larger end) and a "+" on the upper end: *"−0,90 bis +0,07"*. Other
+    ranges keep two significant digits per end.
 
 ## 5. What closes this document
 
@@ -470,9 +649,52 @@ before slope can be classed; the criteria without a source (`pv_designated_corri
 **Consequences stated in the interface rather than hidden:**
 
 - **Agri-PV equals PV.** No agri-PV-specific criterion has a source (§2), so the two verdicts
-  coincide; the explorer says so when Agri-PV is selected.
+  coincide; the explorer says so when Agri-PV is selected. *Superseded for Brandenburg on
+  2026-12-10 by `agripv-v1` (§6.3); still true for Sachsen, and the explorer says so there.*
 - **Wind is never scored,** only excluded — `wind_resource_hub_height` has no source. Outside a
   protected area a wind verdict is *nicht bewertet*.
 - **No outcome rows.** `preserve`/`restore` indicators are U2, and the illustrative outcome
   generator is not run for real regions (`ingest/07_materialize_scores.ts --outcomes=none`), so the
-  comparison shows *noch nicht modelliert* instead of invented gains.
+  comparison shows *noch nicht modelliert* instead of invented gains. *Superseded: since 2026-09-28
+  the cited methods (§4.1–§4.6) write outcome rows for real regions (`--outcomes=methods`); the
+  illustrative generator is still not run for them.*
+
+### 6.3 `agripv-v1` — Agri-PV classified by the Feldblockkataster (2026-12-10)
+
+Decided by the owner on 2026-12-10 (`docs/domain/decision-memo-agripv.md`, G1–G9). Code:
+`lib/scoring/agripv-rules.ts`; sampling `ingest/real/20c_sample_agripv.sql`. Brandenburg only.
+
+| Order | Rule | Verdict |
+|---|---|---|
+| 1 | NSG or Nationalpark ≥ 50 % of the cell (as real-pv-v1) | *ausgeschlossen* |
+| 2 | Feldblöcke of the base categories AL, GL, DK (incl. their `-AF`, `-APV`, `-ELP`, `-MO` variants) cover < 50 % of the cell — `agripv_farmland` = 0 | *nicht vorgesehen* |
+| 3 | Otherwise — `agripv_farmland` = 1 (AL), 2 (GL) or 3 (DK), the dominant base category | *ohne Einschränkung* |
+
+`agripv_farmland` replaces `pv_land_cover` for Agri-PV wherever it exists (`agripvClassValues`);
+`pv_land_cover` still classifies ground-mounted PV. Confidence `medium` where the dominant category
+covers ≥ 50 % of the cell, else `low`. HE (*Heide*), 34A and 34G are not counted as farmland.
+
+**Prüfhinweise for Agri-PV only** — EEG § 48 Abs. 1 Satz 1 Nr. 5 Buchst. a–c, read at
+gesetze-im-internet.de on 2026-12-10; they concern the Förderung, not whether a plant is allowed,
+and do not change the verdict:
+
+| Kind | Trigger | Basis |
+|---|---|---|
+| `agripv_moor` | GLÖZ-2 Moorkulisse ≥ 1 % of the cell | § 3 Nr. 34a EEG defines Moorboden through § 11 Abs. 2 and 3 GAPKondV, the Kulisse this layer maps |
+| `agripv_grassland_natura2000` | Dauergrünland ≥ 1 % and an FFH or SPA area ≥ 1 % in the cell | § 48 Abs. 1 Satz 1 Nr. 5 Buchst. c EEG |
+| `agripv_grassland_lrt` | Dauergrünland ≥ 1 % and a Biotopkataster record with an FFH-Lebensraumtyp in the cell | Same |
+
+Both grassland flags say *in the same cell*, not *on top of each other*. The materialised
+`protection_flag_count` for Agri-PV is the PV Prüfhinweise plus these.
+
+**Shown, not scored:** the crop 2026 from the anonymised Agrarantrag, with its shade response after
+Laub et al. (2022) — the mapping from Nutzcode to Laub's nine crop types is sela's own reading,
+conservative, and labelled so; the Acker-/Grünlandzahl of the ALKIS Bodenschätzung (area-weighted
+mean, minimum, maximum and the share covered), with *„kein amtlicher Nachweis aus dem
+Liegenschaftskataster“*; the Feldblöcke with category, size and validity year; and the conditions
+of § 35 Abs. 1 Nr. 9 BauGB as text.
+
+**Choices made in implementation, for the owner's review:** all three base categories count as
+*vorgesehen*; the 50 % threshold is the one used for dominant land cover; variants are grouped
+under their base; the Nutzcode → crop-type mapping.
+

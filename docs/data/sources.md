@@ -30,8 +30,24 @@ read at the source cited. Where that has not happened, the row says so.
 | LfULG Sachsen Schutzgebiete (LUIS-Download) | `dl-de/by-2-0` per the GDI-DE record of the LfULG service; the archives themselves say *öffentlich zugänglich*, cite on publication | **Yes**, with attribution + change notice | **Confirmed and fetched** 2026-10-10 under the owner's instruction to add Sachsen (ADR-0012), pending confirmation in review — protection exclusions and Prüfhinweise for Sachsen (§2.13) |
 | Thünen *Kulisse organischer Böden* (national peat map) | CC BY 4.0 per OpenAgrar (not read at the record itself — bot check) | Presumably yes; not verified | **Research row** (§2.14) — the route to peat climate outside Brandenburg; not fetched |
 | LfULG Sachsen Biotopkartierung (SBK2/SBK3, bt_lrt) | `dl-de/by-2-0` per the INSPIRE record *Lebensräume und Biotope*; the download pages name none | Presumably yes; not verified | **Research row** (§2.14) — selective, 1996–2008; not fetched |
+| MLEUV *Digitales Feldblockkataster* 2027 | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 (G9, `agripv-v1`) — Agri-PV class (§2.16) |
+| MLEUV *Agrarantragsdaten* 2026, anonymised | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 — crop per cell, shown only (§2.16) |
+| MLUK *GLÖZ 2 Moor* Kulisse | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 — Agri-PV Prüfhinweis (§2.16) |
+| LGB ALKIS *Bodenschätzung* (NAS per Landkreis) | `dl-de/by-2-0` (metadata record, BbgGeoNutzV) | **Yes**, with attribution, change notice and *„kein amtlicher Nachweis“* | **Confirmed and ingested** 2026-12-10 — Acker-/Grünlandzahl, shown only (§2.16) |
+| LfU *Festgesetzte Überschwemmungsgebiete* | `dl-de/by-2-0` (archive documentation) | **Yes**, with attribution and Stand der Daten | **Confirmed and ingested** 2026-12-14 (K5–K7) — `floodplain` restore option (§2.17) |
+| LfU *Böden in der Aue* | `dl-de/by-2-0` (archive documentation) | **Yes**, with attribution and Stand der Daten | **Confirmed and ingested** 2026-12-14 (K5–K7, W5) — `floodplain` option, soil carbon and naturalness classes as facts (§2.17) |
+| LfU *Moorböden mit besonderer Funktionsausprägung* (`moor_bfap`) | `dl-de/by-2-0` (archive documentation) | **Yes**, with attribution and Stand der Daten | **Confirmed and ingested** 2026-12-14 (R1, C4) — naturalness and carbon class as facts under peat rewetting (§2.18) |
+| LBGR *Bodenerosionsgefährdung* (WCS, water and wind) | `dl-de/by-2-0` (metadata records) | **Yes**, with attribution and change notice | **Confirmed and ingested** 2026-12-14 (R2, C4) — erosion level as a fact under grassland conversion and afforestation (§2.18) |
+| LFB *Forstgrunddaten: Waldflächen* | `dl-de/by-2-0` (metadata record) | **Yes**, with attribution | **Confirmed and ingested** 2026-12-14 (R3, C4) — narrows `forest_conversion` (§2.18) |
 
-**The machine gate stands open for nine rows and closed for two.** The ninth,
+**The machine gate stands open for eighteen rows and closed for two.** The three C4 rows (§2.18)
+were opened on 2026-12-14 by the owner's instruction to build the rest of Phase C4 on the
+recommendations (R1–R3, R7 of `docs/domain/decision-memo-restore.md`, decided 2026-12-10). Before
+that it stood open for fifteen. The two LfU floodplain rows
+(§2.17) were opened on 2026-12-14 by the owner's decision on K5–K7 of
+`docs/domain/decision-memo-restore-options.md`. Before that it stood open for thirteen. The four Agri-PV rows
+(§2.16) were opened on 2026-12-10 by the owner's decision on G9 of
+`docs/domain/decision-memo-agripv.md`. Before that it stood open for nine: The ninth,
 `lfulg-sn-schutzgebiete`, was opened on 2026-10-10 under the owner's instruction to add Sachsen
 (§2.13, ADR-0012, `docs/product/roadmap-planning-tool.md` A6) — recorded as pending the owner's
 confirmation in review, like the 2026-09-28 rows. The eighth,
@@ -276,7 +292,7 @@ different job:** it is the source of `pv_slope` (§2.7). It is still not the pre
 |---|---|
 | Publisher | Bundesamt für Kartographie und Geodäsie (BKG) |
 | Use in sela | `pv_slope` — slope in degrees, derived with `gdaldem slope` and sampled at each hex cell's centre (`ingest/real/13_dgm200.sh`, `20_sample.sql`) |
-| Retrieved artefact | `https://daten.gdz.bkg.bund.de/produkte/dgm/dgm200/aktuell/dgm200.utm32s.geotiff.zip` — **fetched 2026-09-23**, 38 135 308 bytes, publisher md5 `67521dd25099b24f3db6cef65ee79ea7` verified; sha256 in `data/raw/bkg-dgm200/fetch-provenance.json` |
+| Retrieved artefact | `https://daten.gdz.bkg.bund.de/produkte/dgm/dgm200/aktuell/dgm200.utm32s.geotiff.zip` — **fetched 2026-09-23**, 38 135 308 bytes, publisher md5 `67521dd25099b24f3db6cef65ee79ea7` verified; sha256 in `data/raw/bkg-dgm200/fetch-provenance.json`. **2026-12-10:** BKG published a new edition under `aktuell/` (`dgm200.utm32s.tiff.zip`, dated 05-Nov-2026) and removed this file there; the same file (same md5, same byte count) stays at `…/dgm200/2020/dgm200.utm32s.geotiff.zip`, which the fetch now uses. **Open:** whether to move to the 2026 edition — a data change for the owner. |
 | Grid / projection | 200 m, EPSG:25832 (UTM32S GeoTIFF variant — no reprojection) |
 | Currency | *Aktualitätsstand* 31.12.2019; for Brandenburg the underlying DGM5 source data date from **2009–2017** (`aktualitaet.txt` inside the archive) |
 | Licence | **`dl-de/by-2-0`** |
@@ -411,10 +427,10 @@ for a number.
 |---|---|
 | Publisher | Landesamt für Umwelt Brandenburg (LfU), Referat N3; *Prüfung und Bereitstellung*: LGB |
 | Use in sela | Per cell: mapped biotopes, whether the Kataster records them as protected (§ 30 BNatSchG i. V. m. § 18 BbgNatSchAG), FFH *Lebensraumtyp* and its conservation grade — shown as categories, never scored (`docs/domain/scoring-criteria.md` §4.3, `lib/scoring/habitat.ts`) |
-| Artefact | `https://data.geobasis-bb.de/geofachdaten/Natur_und_Landschaft/Biotope_und_Lebensraumtypen/biotope_lrt.zip` — **fetched 2026-09-28**, 181 214 958 bytes, `Last-Modified: Fri, 12 Jun 2026 05:53:54 GMT` (pinned), sha256 `0683757c899a399b7f31f5328deb78dc9d961cf1cb3bfa6ecca91f023865cf80` |
+| Artefact | `https://data.geobasis-bb.de/geofachdaten/Natur_und_Landschaft/Biotope_und_Lebensraumtypen/biotope_lrt.zip` — **fetched 2026-09-28**, 181 214 958 bytes, `Last-Modified: Fri, 12 Jun 2026 05:53:54 GMT` (pinned), sha256 `0683757c899a399b7f31f5328deb78dc9d961cf1cb3bfa6ecca91f023865cf80`. **Re-pinned 2026-12-10** to the edition of `Last-Modified: Tue, 20 Oct 2026 07:24:50 GMT`, 171 162 219 bytes, sha256 `783b711a1e24b72adbdec1cf713731a97b591ad05ac1d97c2a7662d11b039e07` (`bbk_fl` 319 016, `bbk_li` 88 434, `bbk_pu` 28 845 features; *Stand* `dok/doku_bbk_20260916.pdf`). The eleven fields sela reads are unchanged, and the documentation still states CC BY 4.0 with the same attribution. The pin had stopped the Uckermark run, as it should |
 | Content | Shapefiles `bbk_fl` (329 274 areas), `bbk_li` (87 528 lines), `bbk_pu` (28 601 points), EPSG:25833, statewide; attributes per `dok/doku_bbk_attributbeschreibung.pdf` (`PK_IDENT`, `BIOTYP(_T)`, `BBGNAT(_T)`, `FFHLRT(_T)`, `FFHGES`, `INTEN`, `DATUM_E/_F`). The conservation-grade labels (`A` *hervorragend*, `B` *gut*, `C` *durchschnittlich oder beschränkt*, `E` *Entwicklungsfläche*, `Z` *irrevers. gestört*, `9` *nicht bewertbar*, `0` *Alle anderen Werte*) were read from the WFS field `ffhges_t` on 2026-09-28. Dates of `1111-11-11` are placeholders and read as unknown |
 | Scale | Digitised at 1:10 000; *"Einsatzmaßstab 10.000 – 50.000"* |
-| Currency | *Stand* 20.04.2026 (`dok/doku_bbk_20260420.pdf`); *"Aktualisierungszyklus jährlich bis halbjährlich"* |
+| Currency | *Stand* 20.04.2026 (`dok/doku_bbk_20260420.pdf`); since the re-pin of 2026-12-10, *Stand* 16.09.2026 (`dok/doku_bbk_20260916.pdf`); *"Aktualisierungszyklus jährlich bis halbjährlich"* |
 | Coverage | **Selective.** Complete biotope mapping in FFH areas (2001–) and Großschutzgebiete (1993–); outside them, the *selektive Biotopkartierung* records protected biotopes and FFH habitat types only (2007–2018). Areas being revised are left out of the Gesamtdatenbestand (`doku_bbk_wichtige_ergaenzungen.pdf`). An empty cell is **not** evidence that no biotope is there |
 | Licence | **Two statements that differ.** The WFS `AccessConstraints` (*"Datenlizenz Deutschland – Namensnennung – Version 2.0 … „© Landesamt für Umwelt Brandenburg“"*) and the MetaVer dataset record say `dl-de/by-2-0`; the archive's own documentation says *"Datenlizenz CC BY 4.0 Namensnennung 4.0 International … Namensnennung: "Landesamt für Umwelt Brandenburg"; Angabe der URL der Datenquelle; Angabe der Datensatzbezeichnung"*. The download directory's banner names *"GeoBasis-DE / LGB"* as *Bereitsteller*. Both licences allow changed, public use with attribution; sela's notice names LfU, the dataset and its URL under the licence the metadata states, and marks the change |
 | Access restriction | The INSPIRE note that blocked Step 4 reads *"Öffentlicher Zugriff beschränkt entsprechend Artikel 13(1)(e) der INSPIRE-Richtlinie: e) aufgrund nachteiliger Auswirkungen auf die Rechte des geistigen Eigentums"* — intellectual property, not personal data or the location of species. It sits on the **service** metadata records (WFS/WMS) only; the **dataset** record has no access constraint, and the documentation states *"Zugriffsbeschränkung keine"*, *"Kosten keine"* |
@@ -481,7 +497,10 @@ eingelesen* until one of these passes the gate (`docs/product/roadmap-planning-t
 
 Read on 2026-12-06 for `docs/domain/decision-memo-agripv.md` and `decision-memo-restore.md`
 (`docs/product/roadmap-agripv-restore.md`, Phase A). **None is confirmed in the manifest**; each
-waits for the owner's decision on the memos and for §7.
+waits for the owner's decision on the memos and for §7. *Since 2026-12-10 the first four rows (Agrarantrag, DFBK, GLÖZ 2,
+ALKIS Bodenschätzung) are confirmed and described in §2.16. Since 2026-12-14 the two LfU
+floodplain rows (*Auenböden*, *Festgesetzte Überschwemmungsgebiete*) are confirmed and described
+in §2.17, and the LBGR erosion, `moor_bfap` and LFB rows in §2.18; the rest are unchanged.*
 
 | Candidate | Publisher, file | Licence as read | What is missing |
 |---|---|---|---|
@@ -491,16 +510,72 @@ waits for the owner's decision on the memos and for §7.
 | ALKIS *Bodenschätzung* (`AX_Bodenschaetzung`, *Acker-/Grünlandzahl*) | LGB, NAS extract *ohne Eigentümer* per Landkreis, `data.geobasis-bb.de/geobasis/daten/alkis/Vektordaten/nas/` | Directory banner only: dl-de/by-2-0, *Bereitsteller GeoBasis-DE / LGB* | A dataset-specific note for the *Bodenschätzung* part; areal completeness |
 | LBGR *Landwirtschaftliches Ertragspotenzial* (*Bodenzahl* classes) | LBGR WFS `inspire.brandenburg.de/services/boertrag_wfs` | dl-de/by-2-0, *"© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg"* | 1:300 000, *"für Darstellungen in Maßstäben größer 1 : 100.000 nicht geeignet"* — not per cell |
 | BGR *SQR1000* | BGR, `services.bgr.de/arcgis/rest/services/boden/sqr1000/MapServer` | **not read** (`resource.bgr.de`, `download.bgr.de` blocked) | Licence, files |
-| LBGR erosion hazard, water (DIN 19708, 5 m) and wind (DIN 19706, 2 m) | LBGR WCS `inspire.brandenburg.de/services/so_boerosion_wcs` (GetCapabilities HTTP 200) | dl-de/by-2-0, *"© LBGR, dl-de/by-2-0, (Daten geändert)"* (geoportal records `01226dbf-…`, `3bddcde7-…`) | Potential hazard without cover factor; not fetched |
-| LfU *Moorböden mit besonderer Funktionsausprägung* (`moor_bfap`) | LfU, `…/geofachdaten/Boden/moor_bfap.zip` (49 MB, 2023-02-14) | *"Datenlizenz – Deutschland Namensnennung Version 2.0"*, *"Daten des Landesamtes für Umwelt"* | Method report (LfU 2020) not read |
-| LfU *Ausprägung ausgewählter Funktionen von Böden in der Aue* (`auenboeden`) | LfU, `…/geofachdaten/Boden/auenboeden.zip` (22 MB, 2024-03-25) | as `moor_bfap` | Covers the *Hochwasserrisikogebiete* only |
-| LfU *Festgesetzte Überschwemmungsgebiete* | LfU, `…/geofachdaten/Wasser/Hochwasser/uesg.zip` (37 MB, 2025-04-03) | *"Datenlizenz Deutschland – Namensnennung – Version 2.0"* | Only rivers already *festgesetzt* |
+| LBGR erosion hazard, water (DIN 19708, 5 m) and wind (DIN 19706, 2 m) | LBGR WCS `inspire.brandenburg.de/services/so_boerosion_wcs` (GetCapabilities HTTP 200) | dl-de/by-2-0, *"© LBGR, dl-de/by-2-0, (Daten geändert)"* (geoportal records `01226dbf-…`, `3bddcde7-…`) | Potential hazard without cover factor. **Confirmed 2026-12-14 → §2.18** |
+| LfU *Moorböden mit besonderer Funktionsausprägung* (`moor_bfap`) | LfU, `…/geofachdaten/Boden/moor_bfap.zip` (49 MB, 2023-02-14) | *"Datenlizenz – Deutschland Namensnennung Version 2.0"*, *"Daten des Landesamtes für Umwelt"* | Method report (LfU 2020) not read. **Confirmed 2026-12-14 → §2.18** |
+| LfU *Ausprägung ausgewählter Funktionen von Böden in der Aue* (`auenboeden`) | LfU, `…/geofachdaten/Boden/auenboeden.zip` (22 MB, 2024-03-25) | as `moor_bfap` | Covers the *Hochwasserrisikogebiete* only. **Confirmed 2026-12-14 → §2.17** |
+| LfU *Festgesetzte Überschwemmungsgebiete* | LfU, `…/geofachdaten/Wasser/Hochwasser/uesg.zip` (37 MB, 2025-04-03) | *"Datenlizenz Deutschland – Namensnennung – Version 2.0"* | Only rivers already *festgesetzt*. **Confirmed 2026-12-14 → §2.17** |
 | LfU *Sensible Moore* (Stand 2008) | LfU, `…/geofachdaten/Wasser/Wasserhaushalt/sensible_moore.zip` | directory banner only | Old; nutrient-poor mires only |
-| LFB *Forstgrunddaten: Waldflächen* | LFB, GML `brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml` | *"Datenlizenz Deutschland Namensnennung 2.0"*, *"Landesbetrieb Forst Brandenburg"* (geoportal record `C071BF46-…`) | Extent only, no species |
+| LFB *Forstgrunddaten: Waldflächen* | LFB, GML `brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml` | *"Datenlizenz Deutschland Namensnennung 2.0"*, *"Landesbetrieb Forst Brandenburg"* (geoportal record `C071BF46-…`) | Extent only, no species. **Confirmed 2026-12-14 → §2.18** |
 | DLR *Tree Species 2022*, *CropTypes*, *GrassLands* (10 m) | DLR EOC geoservice | *"License: CC BY 4.0"* (product pages) | Accuracy papers not read; not fetched |
 | BfN *Übersetzungsschlüssel* BKompV Anlage 2 → Brandenburg (Stand 11.08.2020) | BfN, `bfn.de/…/BKOMP-VO/bkomp-vo.zip` | **no licence**; BfN: *"Das BfN behält sich alle Rechte vor"* | Permission or status as *amtliches Werk* (§ 5 Abs. 2 UrhG) |
 | BfN *Auenzustand* 2021 (1 km segments) | BfN | **no data licence found**; only PDF maps | Geodata and licence |
 | Citations, not datasets (like §2.11) | NIR 2026 (UBA *Climate Change* 31/2026); Thünen Report 64 (2018); IPCC 2019 Refinement Vol. 4 Ch. 2, 5, 6 (read from CGSpace mirrors); Fraunhofer ISE *Agri-PV-Leitfaden* (4. Aufl. 2025); DIN SPEC 91434:2021-05; Laub et al. 2022 (CC BY 4.0); Kreyling et al. 2021 (CC BY 4.0); BfN-Skripten 407 (reprint only with permission); BKompV and its Handreichung (2021) | — | Own copy of DIN SPEC 91434 from DIN Media; IPCC Ch. 3 and 4 |
+
+### 2.16 Agri-PV sources, Brandenburg — confirmed 2026-12-10 (`agripv-v1`)
+
+Confirmed by the owner's decision on G9 of `docs/domain/decision-memo-agripv.md` (2026-12-10),
+after the verifications G9 named (`docs/domain/evidence/2026-12-10-agripv-g9/`). Fetched, pinned
+in `ingest/sources.manifest.json`, loaded for the Uckermark on 2026-12-10. All four: `dl-de/by-2-0`,
+change notice required; the notices are in `ingest/seed_real_sources.sql`.
+
+| id | Artefact | Content as read | Use in sela |
+|---|---|---|---|
+| `mleuv-bb-dfbk` | `data.geobasis-bb.de/geofachdaten/Landwirtschaft/dfbk.zip`, 98 253 362 bytes, `Last-Modified: Wed, 09 Dec 2026 08:06:24 GMT` | `DFBK_FB`: 90 316 Feldblöcke, *Feldblockgültigkeit* 2027, EPSG:25833; categories `HBN_KAT` as defined in the archive documentation (*Stand* 08.12.2026): AL 46 581, GL 40 526, DK 1 924, GL-ELP 1 094, AL-AF 55, GL-AF 14, GL-MO 14, HE 64, 34G 41, 34A 1, AL-APV 1. *"uneingeschränkt (OpenData) … © MLEUV, dl_de/by-2-0, Daten geändert"*. The archive's `.sbn` index is stale (ids beyond the feature count) and is not used | `agripv_farmland` (§6.3 of `scoring-criteria.md`), Feldblöcke on the parcel page. Uckermark: 8 366 Feldblöcke in the region's extent |
+| `mleuv-bb-antragsdaten` | `…/Landwirtschaft/antrag.zip`, 119 713 313 bytes, `Last-Modified: Fri, 16 Oct 2026 07:25:57 GMT` | `antrag_land_gem`: 288 708 *Teilflächen* of the 2026 applications, anonymised; `tf_typ` HNF/LE/NAF/NBF/NNF; cooperatives' areas overlap (*Bindungen* 3221/3222/2221/2222). *Gemeldet*, not verified; one year only. The `.cpg` says UTF-8 but the text is Latin-1 throughout (418 834 non-ASCII values, none valid UTF-8); read as CP1252 | Crop 2026 per cell (HNF only), shown with its shade response, never scored. Uckermark: 17 815 HNF areas |
+| `mluk-bb-gloez2-moor` | `…/Landwirtschaft/gloez2_moor.zip`, 12 826 660 bytes, `Last-Modified: Wed, 15 Feb 2023 08:21:28 GMT` | `gloez2_moo_fk`: 18 463 polygons; documentation (*Stand* 15.11.2022) cites the GAPKondV *"(§ 11 Gebietskulisse)"*; *"„© MLUK, dl_de/by-2-0, Daten geändert“"* | Prüfhinweis `agripv_moor` (Moorboden after § 3 Nr. 34a EEG). Uckermark: 24 756 cells touch the Kulisse (≥ 1 %) |
+| `lgb-bb-alkis-bodenschaetzung` | `data.geobasis-bb.de/geobasis/daten/alkis/Vektordaten/nas/alkis_<kreis>.zip`, 18 files pinned by size, each with its Kreis AGS (the Kfz-abbreviation ↔ AGS mapping was not read at source; `alkis_um.zip` was checked against the Uckermark); *Stichtag* 01.10.2026 | NAS *Bestandsdatenauszug ohne Eigentümer*; `AX_Bodenschaetzung` read with GDAL's NAS driver (`nutzungsart`, `ackerzahlOderGruenlandzahl`, `bodenzahlOderGruenlandgrundzahl`). Licence: metadata record `6de36219-…` (*"Flächen der Bodenschätzung"*, dl-de/by-2-0, *"Es gelten keine Zugriffsbeschränkungen"*) and the BbgGeoNutzV Anlage, which names Bodenschätzung in the free per-Landkreis NAS download. AGNB Nr. 2.4: the output must say it is no official cadastre extract | Acker-/Grünlandzahl per cell (mean, min, max, covered share), shown, never scored, with *„kein amtlicher Nachweis“*. Uckermark: 104 818 objects, 158 of 200 tiles hold any |
+
+**Areal completeness of the Bodenschätzung (G9), Uckermark, measured 2026-12-10:** of the 71 423
+cells where Feldblöcke cover at least half, 70 924 (99.3 %) have Bodenschätzung; on them it covers
+on average 93.2 % of the cell (median 99.7 %); 929 cells are covered less than half. It is complete
+enough to show per cell. **Open:** 78 objects carry an Acker-/Grünlandzahl of 0–6 (19 of them 0);
+their meaning was not checked against the GeoInfoDok, and they are averaged like the others.
+
+### 2.17 Floodplain sources, Brandenburg — confirmed 2026-12-14 (`restore-options-v2`)
+
+Confirmed by the owner's decision on K5–K7 and W5 of `docs/domain/decision-memo-restore-options.md`
+(2026-12-14), after the archives were read for the memo
+(`docs/domain/evidence/2026-12-14-restore-options/README.md`). Fetched, pinned in
+`ingest/sources.manifest.json`, staged by `ingest/real/18c_floodplain_sources.sh` (reprojected from
+EPSG:25833 to 25832, height dropped, geometry made valid), sampled by
+`ingest/real/20d_sample_floodplain.sql`, loaded for the Uckermark on 2026-12-14. Both
+`dl-de/by-2-0`; the attribution with Stand der Daten is in `ingest/seed_real_sources.sql`.
+
+| id | Artefact | Content as read | Use in sela |
+|---|---|---|---|
+| `lfu-bb-uesg` | `data.geobasis-bb.de/geofachdaten/Wasser/Hochwasser/uesg.zip`, 39 102 937 bytes, `Last-Modified: Thu, 03 Apr 2025 09:21:24 GMT`, sha256 `f0bee1e65e9c896c7b96ad506f5491d5b9ebbde09e0c2f3bc881362022030d71` | 481 polygons, *festgesetzte Überschwemmungsgebiete*, fachlicher Stand August 2024; `FLUSSGEB`, `ABSATZ`, `SATZ`, `STAND`. Uckermark: 12 polygons in the region's extent (Ucker, Untere Oder, Polder A/B and 10) | `floodplain_uesg_share` — share of the cell inside any area, all `SATZ`/`ABSATZ` cases together. Uckermark: 4 806 cells > 0 |
+| `lfu-bb-auenboeden` | `…/geofachdaten/Boden/auenboeden.zip`, 22 598 257 bytes, `Last-Modified: Mon, 25 Mar 2024 05:48:20 GMT`, sha256 `8593907ae479db630dca678044a50157b5532a2bdf85d1b745e2d0da63df0ef9` | `BOD_auenboeden_alle`, 428 779 polygons in four themes (`QUELLE`), fachlicher Stand 18.01.2019, Kulisse = *Hochwasserrisikogebiete* 2019. sela reads the themes `cpl` (carbon storage, classes 1–5) and `nat` (naturalness, 1–5); each theme is overlap-free (checked on the Uckermark: summed area equals union area). Uckermark: 9 453 polygons of the two themes | `floodplain_soil_share` (Kulisse share, either theme; Uckermark 5 970 cells > 0); `floodplain_soil_carbon_class` and `floodplain_soil_naturalness`, the dominant valid class per cell, shown as facts with confidence `low` (5 062 and 5 412 cells). Polygons with the *Ausfallwert* −999 count for the share but not for a class |
+
+### 2.18 Restore context sources, Brandenburg — confirmed 2026-12-14 (`restore-options-v3`)
+
+Confirmed by the owner's instruction of 2026-12-14 to build the rest of Phase C4 on the
+recommendations (R1–R3, R7 of `docs/domain/decision-memo-restore.md`, decided 2026-12-10). Quotes,
+hashes and counts are in `docs/domain/evidence/2026-12-14-restore-c4/README.md`. Fetched and pinned
+in `ingest/sources.manifest.json`, staged by `ingest/real/18d_restore_context_sources.sh`, sampled
+by `ingest/real/20e_sample_restore_context.sql`, and loaded for the Uckermark on 2026-12-14. All
+three use `dl-de/by-2-0`; the attributions are in `ingest/seed_real_sources.sql`.
+
+| id | Artefact | Content as read | Use in sela |
+|---|---|---|---|
+| `lfu-bb-moor-bfap` | `data.geobasis-bb.de/geofachdaten/Boden/moor_bfap.zip`, 50 902 979 bytes, `Last-Modified: Tue, 14 Feb 2023 10:53:37 GMT`, sha256 `823b89f3…dcd6110f` | Area layer `Moor_bfap_fl`, fachlicher Stand 18.03.2022, *"nur eine Teilmenge der referenzierten Moorbodenkarte"*, overlap-free. Naturnähe `INAT` and C-Speicher `ICPL` in classes 1–5, −999 *Ausfallwert*. *"Hinweise auf Suchräume"*, to be checked *"immer vor Ort"*. Uckermark: 17 538 polygons | `moor_bfap_naturalness`, `moor_bfap_carbon_class`: the dominant valid class per cell, confidence `low`, shown under an applying rewetting finding only (19 025 and 19 806 cells). The point layer and the unassessed layers are not read |
+| `lbgr-bb-erosion` | WCS `inspire.brandenburg.de/services/so_boerosion_wcs`, coverages `so_risklevelswatererosion_rksl` (5 m) and `so_risklevelswinderosion` (2 m), EPSG:25833, sampled by the server at 10 m in 10 km tiles; the merged GeoTIFFs are hashed in the provenance record | Potential hazard *"ohne Berücksichtigung von landwirtschaftlichen Bewirtschaftungsmaßnahmen"*: water RxKxSxL (DIN 19708) levels 0–6, wind (DIN 19706, Funk et al. 2023) levels 0–5, NoData −9999. The wind coverage also carries an unexplained 15 (open) | `erosion_water_class`, `erosion_wind_class`: the most frequent level where valid samples cover at least half the cell, confidence `low`. Shown under grassland conversion and afforestation (72 571 and 74 836 cells) |
+| `lfb-bb-waldflaechen` | `www.brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml`, 136 750 023 bytes, `Last-Modified: Thu, 12 Feb 2026 14:23:10 GMT`, sha256 `72155823…bbdb1abab` | 62 637 forestry areas (HILUCS `1_2_Forestry`), 1:5000, metadata dated 2026-10-28. Does not separate *Wald* from *sonstige Betriebsflächen*. Uckermark: 5 071 polygons, 1 116.5 km² | `forest_lfb_share` for every cell (confidence `medium`); `forest_conversion` applies only where it is at least 0.5 (41 703 cells > 0, 28 037 ≥ 0.5) |
+
+**WCS fetch kind.** `ingest/01_fetch.sh` has a new fetch kind, `wcs`. It cuts the region's extent
+(or the Land bbox) into tiles of `tileSize` metres, requests each with `GetCoverage` (WCS 2.0.1,
+`SUBSET` and `SCALEFACTOR`), merges them, and records the request, tile count, size and sha256. Like
+a WFS, a coverage service has no `Last-Modified`, so what is pinned is the request. A later fetch is
+not compared with an earlier hash automatically.
 
 ### 2.4 OpenStreetMap via Geofabrik — basemap, settlement geometry
 
@@ -536,6 +611,8 @@ licence verified and then not attributed is worse than one never used.
 | LBGR Brandenburg | **`© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg (LBGR) dl-de/by-2-0 (Daten verändert)`**, licence linked to `https://www.govdata.de/dl-de/by-2-0` | The publisher's own example in the metadata record (read 2026-09-24), with its optional change notice made mandatory: a peat share or an area-weighted stock per cell is an alteration. The example writes *(Daten geändert)*; sela renders its one standard wording, *(Daten verändert)* (`lib/attribution.ts`), which says the same. |
 | LfU Brandenburg — **Biotopkataster** | **`© Landesamt für Umwelt Brandenburg <Jahr>, Biotopkataster Brandenburg, https://lfu.brandenburg.de, dl-de/by-2-0 (Daten verändert)`** | Follows the example in the archive's documentation (provider, year, URL, dataset name) under the licence the metadata states (§2.12). Replace the licence label if LfU confirms CC BY 4.0. |
 | LfU Brandenburg — **ArcEGMO water balance** | **`Landesamt für Umwelt Brandenburg, Wasserhaushaltsgrößen 1991–2020 (ArcEGMO), Stand 10.03.2023, dl-de/by-2-0 (Daten verändert)`** | The documentation requires *"Erlaubnisvermerk sowie Quelle und Stand der Daten"* (§5), so the data date is part of the notice, not optional. |
+| LfU Brandenburg — **`moor_bfap`** | **`Daten des Landesamtes für Umwelt Brandenburg, Moorböden mit besonderer Funktionsausprägung, Stand 18.03.2022, dl-de/by-2-0 (Daten verändert)`** | The documentation's *"Präsentation mit Erlaubnisvermerk Quelle: „Daten des Landesamtes für Umwelt“ … sowie Stand der Daten"* (read 2026-12-14, §2.18) |
+| LFB — **Forstgrunddaten: Waldflächen** | **`Landesbetrieb Forst Brandenburg, Forstgrunddaten: Waldflächen, dl-de/by-2-0 (Daten verändert)`** | The metadata record's *"Quellenvermerk: Landesbetrieb Forst Brandenburg"* (read 2026-12-14, §2.18). A share per cell is an alteration |
 | LfULG Sachsen | **`© Sächsisches Landesamt für Umwelt, Landwirtschaft und Geologie (LfULG) dl-de/by-2-0 (Daten verändert)`**, licence linked to `https://www.govdata.de/dl-de/by-2-0` | The source wording from the GDI-DE record of the LfULG service (read 2026-10-10); the archives ask for the publisher and the editing department to be cited on publication (§2.13). A per-cell covered share is an alteration. |
 | DWD | `Quelle: Deutscher Wetterdienst` (text form; the DWD logo is an accepted alternative) | Per §7 DWD-Gesetz. To be placed **immediately at the DWD information used**. For substantial modification DWD expects at minimum to be named in a central source list or the Impressum, together with a change notice — DWD's own examples include *"Datenbasis: Deutscher Wetterdienst, Einzelwerte gemittelt"*, which is precisely what sampling a 1 km grid onto hex cells is. The dataset additionally carries its own required citation: `DWD Climate Data Center (CDC): Gridded annual sum of incoming shortwave radiation (global radiation) on the horizontal plain for Germany based on ground and satellite measurements, Version V003, <current year>.` |
 | OSM | `© OpenStreetMap contributors` with the data made clear to be available under the Open Database License — linking to `https://www.openstreetmap.org/copyright` satisfies the latter for a browsable map; printed works must carry the full URL | ADR-0003 already records this as a standing duty on **every screen and every export**. Distributing OSM in data form requires naming and linking the licence directly. |
@@ -825,6 +902,60 @@ what the public is told about real land.
 
 Entries record what was actually fetched and read, so a later session does not repeat a dead end or
 mistake an attempt for a confirmation.
+
+### 2026-12-14 (C4), restore context sources confirmed and loaded (§2.18)
+
+- **Read and confirmed:** `moor_bfap.zip` (archive PDF documentation), the LBGR erosion WCS
+  (GetCapabilities, DescribeCoverage, the dataset and service records, the WMS legends) and the LFB
+  GML with its geoportal record. Quotes in `docs/domain/evidence/2026-12-14-restore-c4/README.md`.
+- **Fetched through `ingest/01_fetch.sh`:** both files by single-file fetch and the two erosion
+  coverages by the new `wcs` kind (2 × 72 tiles at 10 m). The first WCS run failed with *"Output
+  driver not found"*, because GDAL guessed the driver from the `.part` file name. The fix was
+  `-of GTiff`.
+- **Loaded** for the Uckermark: 17 538 `moor_bfap` and 5 071 LFB polygons, 13 261 and 27 180 raster
+  tiles; values written for 117 191 cells (counts in §2.18).
+- **Not read:** the CRT tables on unfccc.int (empty page behind a bot check, both directly and
+  through the fetch agent). The afforestation column was settled from the German edition of the NIR
+  2026 instead (evidence §5).
+- **Removed** the scratch schema `inspect` and the scratch download directories.
+
+### 2026-12-14 (later), floodplain sources confirmed and loaded (§2.17)
+
+- **Confirmed** `lfu-bb-uesg` and `lfu-bb-auenboeden` in the manifest under the owner's decision of
+  2026-12-14 (K5–K7, W5). Fetched again through `ingest/01_fetch.sh`; size, `Last-Modified` and
+  sha256 matched the files read for the memo.
+- **Loaded** for the Uckermark: 12 `uesg` and 9 453 *Auenböden* polygons staged; 117 191 cells
+  sampled per criterion (counts in §2.17). `restore-options-v2` materialised (counts in
+  `docs/domain/scoring-criteria.md` §4.7).
+- **Removed** the scratch schema `inspect` and the scratch download directories of the memo.
+
+### 2026-12-14, floodplain datasets inspected for the C2 memo (§2.15)
+
+- **Fetched and read:** `uesg.zip` (39 102 937 bytes, `Last-Modified: Thu, 03 Apr 2025 09:21:24 GMT`,
+  sha256 `f0bee1e6…2030d71`) and `auenboeden.zip` (22 598 257 bytes, `Last-Modified: Mon, 25 Mar 2024
+  05:48:20 GMT`, sha256 `8593907a…0df0ef9`); full hashes, fields, quotes and counts in
+  `docs/domain/evidence/2026-12-14-restore-options/README.md`. Both archives' PDF documentation
+  read; licence lines as in §2.15.
+- **Loaded only into a scratch schema** (`inspect`) of the local database to measure Uckermark
+  coverage; not into the pipeline, no `criterion_value` written, no row confirmed. Both are ETRS89 /
+  UTM 33N (`uesg` with a height component) and need reprojection to 25832.
+- **Found on the way:** `uesg` separates *Vorland* (`SATZ` 1), HQ100 area (`SATZ` 2) and
+  *Flutungspolder* (`ABSATZ` 5); in the Uckermark the *festgesetzte* rivers are Ucker, Untere Oder
+  and Polder A/B and 10. The *Auenböden* Kulisse is the *Hochwasserrisikogebiete* 2019
+  (*"nur eine Teilsicht"*).
+
+### 2026-12-10, Agri-PV sources confirmed and loaded (§2.16)
+
+- **G9 verifications:** the ALKIS licence for the Bodenschätzung (metadata record, Geobroker product
+  page, AGNB, BbgGeoNutzV and its Anlage, BbgVermG) and §§ 3, 37, 48, 85c EEG and § 35 BauGB at
+  gesetze-im-internet.de, quotes in `docs/domain/evidence/2026-12-10-agripv-g9/`. Two corrections
+  to sela's wording followed (§ 11 GAPKondV; letter f).
+- **Fetched and read:** `dfbk.zip`, `antrag.zip`, `gloez2_moor.zip`, `alkis_um.zip`; fields and
+  feature counts with `ogrinfo`; the archives' documentation. Loaded for the Uckermark (counts in
+  §2.16).
+- **Changed on the way:** `lfu-bb-biotopkataster` re-pinned (§2.12); `bkg-dgm200` moved to the
+  `2020/` path (§2.7). Not read at source: the Kfz-abbreviation ↔ AGS mapping of the 17 ALKIS
+  archives other than the Uckermark's.
 
 ### 2026-12-06, Agri-PV and `restore` research (§2.15)
 

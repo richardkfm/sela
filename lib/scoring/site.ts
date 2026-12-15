@@ -18,7 +18,7 @@
 //    same cells; otherwise two totals over different land would be subtracted.
 
 import type { OutcomeMetricInfo } from "./nature/method";
-import { formatOutcomeNumber, formatOutcomeUnit } from "./outcome-display";
+import { formatOutcomeNumber, formatOutcomeRange, formatOutcomeUnit } from "./outcome-display";
 import type { Confidence, OutcomeRow, SuitabilityVerdictLabel, Technology } from "./types";
 
 const TOTAL_UNIT: Readonly<Record<string, string>> = {
@@ -26,6 +26,8 @@ const TOTAL_UNIT: Readonly<Record<string, string>> = {
   "t CO₂-Äq./ha·a": "t CO₂-Äq./a",
   "MWh/ha·a": "MWh/a",
   "MWp/ha": "MWp",
+  // restore-landuse-v1: hectares of arable land per hectare of cell.
+  "ha/ha": "ha",
 };
 
 /** The unit of a per-hectare quantity once it is summed over hectares. Unknown units are an error, never guessed. */
@@ -158,7 +160,9 @@ export function describeSiteTotal(total: SiteTotal, baseline: SiteTotal | null, 
   if (total.kind === "value") {
     parts.push(
       total.modelledCells === total.totalCells
-        ? `alle ${COUNT.format(total.totalCells)} Zellen`
+        ? total.totalCells === 1
+          ? "1 Zelle"
+          : `alle ${COUNT.format(total.totalCells)} Zellen`
         : `${COUNT.format(total.modelledCells)} von ${COUNT.format(total.totalCells)} Zellen`,
     );
   }
@@ -177,9 +181,8 @@ export function describeSiteTotal(total: SiteTotal, baseline: SiteTotal | null, 
   }
   const { unit } = total;
   const hasRange = total.low !== null && total.high !== null;
-  const lowText = hasRange ? formatOutcomeNumber(total.low!, unit) : null;
-  const highText = hasRange ? formatOutcomeNumber(total.high!, unit) : null;
-  const showRange = hasRange && lowText !== highText;
+  const rangeText = hasRange ? formatOutcomeRange(total.low!, total.high!, unit) : null;
+  const showRange = rangeText !== null;
 
   let deltaText: string | null = null;
   if (
@@ -198,7 +201,7 @@ export function describeSiteTotal(total: SiteTotal, baseline: SiteTotal | null, 
 
   return {
     kind: "value",
-    valueText: showRange ? withUnit(`${lowText} bis ${highText}`, unit) : withUnit(formatOutcomeNumber(total.value!, unit), unit),
+    valueText: rangeText !== null ? withUnit(rangeText, unit) : withUnit(formatOutcomeNumber(total.value!, unit), unit),
     centralText: showRange ? `Mittel ${formatOutcomeNumber(total.value!, unit)}` : null,
     confidence: total.confidence,
     deltaText,

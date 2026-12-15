@@ -93,3 +93,15 @@ test("values are written with their unit and no more precision than their source
   assert.equal(formatCriterionValue("pv_land_cover", 211, "CLC-Klasse"), "211 · Nicht bewässertes Ackerland");
   assert.equal(formatClcClass(999), "999");
 });
+
+test("C4 facts read in the publishers' own classes and scales", () => {
+  assert.equal(formatCriterionValue("moor_bfap_naturalness", 3, "LfU-Klasse INAT"), "Klasse 3 · mäßig naturnah");
+  assert.equal(formatCriterionValue("moor_bfap_carbon_class", 1, "LfU-Klasse ICPL"), "Klasse 1 · extrem hoch, über 2000 t/ha");
+  assert.equal(formatCriterionValue("moor_bfap_carbon_class", 9, "LfU-Klasse ICPL"), "Klasse 9 · unbekannte Klasse");
+  assert.equal(
+    formatCriterionValue("erosion_water_class", 4, "LBGR-Stufe Wasser"),
+    "Stufe 4 von 0 (keine) bis 6 (extrem hohe Gefährdung)",
+  );
+  assert.equal(formatCriterionValue("erosion_wind_class", 0, "LBGR-Stufe Wind"), "Stufe 0 von 0 (keine) bis 5 (sehr hohe Gefährdung)");
+  assert.equal(formatCriterionValue("forest_lfb_share", 0.913, "Flächenanteil"), "91 % der Fläche");
+});

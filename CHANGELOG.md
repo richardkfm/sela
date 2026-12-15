@@ -25,6 +25,217 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — Restore: peat and erosion facts, Waldumbau narrowed, afforestation in three pools (Phase C4, `restore-options-v3`, 2026-12-14)
+
+The owner asked to *"Mach weiter mit dem Rest von C4"* and chose to build on the recommendations:
+narrow Waldumbau by the LFB forest areas, show the dominant erosion class as a fact, and show the CRF
+pools as separate figures. Details, Uckermark counts and the choices for review are in
+`docs/domain/scoring-criteria.md` §4.7. The evidence is in `docs/domain/evidence/2026-12-14-restore-c4/`.
+
+- **Sources confirmed** (`docs/data/sources.md` §2.18): `lfu-bb-moor-bfap`, `lbgr-bb-erosion` and
+  `lfb-bb-waldflaechen` in the manifest and the source seed. The gate now stands open for eighteen
+  rows. `ingest/01_fetch.sh` has a new fetch kind, `wcs` (tiled `GetCoverage`, merged GeoTIFF,
+  provenance with sha256).
+- **Ingest:** `ingest/real/18d_restore_context_sources.sh` and `20e_sample_restore_context.sql`
+  write five criteria: `moor_bfap_naturalness`, `moor_bfap_carbon_class`, `erosion_water_class`,
+  `erosion_wind_class` (all confidence low) and `forest_lfb_share`.
+- **Catalogue `restore-options-v3`** (`lib/scoring/restore/options.ts`): the peat classes join an
+  applying rewetting finding, and the erosion levels join an applying grassland or afforestation
+  finding, as facts (`withFacts`). Neither changes a status. Each carries a cited context text.
+- **Outcome method `afforestation-carbon-nir2026-v2`** (`lib/scoring/restore/outcomes.ts`): biomass,
+  mineral soil (NIR Table 375, no range) and dead wood (Table 360, a band that crosses zero) as three
+  metrics, never summed.
+- **Labels** (`lib/scoring/format-value.ts`): LfU naturalness and carbon classes in words with t/ha
+  bounds; erosion levels with their scale.
+- **Tests:** the LFB rule, facts that leave a status unchanged, and the three pools.
+
+### Changed — Restore (`restore-options-v3`)
+
+- **`forest_conversion` (Waldumbau)** applies only where CLC 312 dominates **and** the LFB forest
+  areas cover at least half the cell. Without LFB data it is *nicht geprüft*. Uckermark: 16 711
+  cells instead of 17 363.
+- **`afforestation-carbon-nir2026-v1` is retired.** Its rows are deleted in
+  `ingest/real/seed_nature_criteria.sql`. Its *"Bodenkohlenstoff und Totholz"* gap is closed.
+- The erosion gap now reads *"Vermiedene Erosion"*: the hazard is shown, the avoided loss is not.
+- **A range that crosses zero** reads with one precision for both ends and a sign on the upper end
+  (*"−0,90 bis +0,07"*, not *"−0,9 bis 0,074"*), on the cell and site screens
+  (`formatOutcomeRange` in `lib/scoring/outcome-display.ts`).
+- The LBGR erosion attribution no longer carries its own *"(Daten geändert)"*, because the screens
+  append the change notice.
+- ADR-0013 note, the memo status, the roadmap (C4 done), `CLAUDE.md` §1 and
+  `ingest/real/README.md` (rows 18d and 20e).
+
+### Added — Restore: four more options with outcomes (Phases C2 and C3, `restore-options-v2`, 2026-12-14)
+
+The owner asked to *"bau C2 und C3 in einem Schritt"* after deciding K1–K8 and W1–W5 of
+`docs/domain/decision-memo-restore-options.md`. Details and Uckermark counts are in
+`docs/domain/scoring-criteria.md` §4.7.
+
+- **Catalogue `restore-options-v2`** (`lib/scoring/restore/options.ts`): `cropland_to_grassland`
+  and `afforestation` where the Feldblockkataster shows the cell mostly Ackerland on mineral soil;
+  `forest_conversion` where CLC 2018 class 312 dominates; `floodplain` where either LfU floodplain
+  dataset has a share > 0. The four are worked out for Brandenburg only, so each rule now takes the
+  cell's Land (`find(values, context)`, `restoreContextOf`). Each option carries cited target text,
+  time bands, context facts and what is not yet modelled.
+- **Outcome methods** (`lib/scoring/restore/outcomes.ts`): `mineral-soil-carbon-nir2026-v1` and
+  `afforestation-carbon-nir2026-v1` (NIR 2026, national means, confidence low; afforestation
+  biomass only) and `restore-landuse-v1` (arable area released). Under `status_quo` and `preserve`
+  they read 0 (W1).
+- **Sources confirmed** (`docs/data/sources.md` §2.17): `lfu-bb-uesg` and `lfu-bb-auenboeden` in the
+  manifest and the source seed. New ingest steps `ingest/real/18c_floodplain_sources.sh` and
+  `20d_sample_floodplain.sql` write four criteria: `floodplain_uesg_share`,
+  `floodplain_soil_share`, `floodplain_soil_carbon_class`, `floodplain_soil_naturalness`.
+- **Screens:** `components/RestoreOptionDetails.tsx` shows an applying option's target, time bands,
+  context and gaps on the cell comparison. The method page shows them for each option. Floodplain
+  classes read as *"Klasse 4 · bis 150 t C/ha"* and *"Klasse 3 · deutlich verändert"*.
+- **Tests:** `lib/scoring/__tests__/restore-outcomes.test.ts`; `restore-options.test.ts` covers
+  K1–K8 and W5.
+- **Docs:** `scoring-criteria.md` §4.7 rewritten; ADR-0013 note under §2; memo, roadmap,
+  `CLAUDE.md` §1 and `ingest/real/README.md` (which also lists the Agri-PV steps 18b and 20c now).
+
+### Changed — Restore (`restore-options-v2`)
+
+- The comparison's intro says the options do not exclude one another where several apply.
+- Released arable area sums to hectares in a site (`lib/scoring/site.ts`).
+
+### Added — Restore: rules memo for the other four options (Phase C2, 2026-12-14)
+
+The owner asked to *"Start C2 with the option rules memo"*. They answered three questions: inspect
+the floodplain files, keep CLC 312 for pine, and cover rules plus outcome wiring. The owner
+accepted every recommendation the same day (DFBK for arable land, floodplain where either dataset
+has a share > 0, CLC 312 only for *Waldumbau*, K2–K8 and W1–W5 as written). Nothing is implemented
+yet.
+
+- **`docs/domain/decision-memo-restore-options.md`** covers `cropland_to_grassland`,
+  `afforestation`, `forest_conversion` and `floodplain`. For each it gives the applicability rule
+  (K1–K8, with Uckermark cell counts per variant) and how the outcomes decided on 2026-12-10 attach
+  to it (W1–W5: R2 soil carbon, R3 forest rates, R5 target text, R6 time bands).
+- **`docs/domain/evidence/2026-12-14-restore-options/`** logs the inspection of the LfU archives
+  `uesg.zip` and `auenboeden.zip`: fields, classes, licence lines, quotes, sizes, hashes and Uckermark
+  coverage. The archives went to the git-ignored `data/raw/` and a scratch schema, not the pipeline.
+- **`docs/data/sources.md`**: §2.15 rows annotated and a verification-log entry added. No source is
+  confirmed.
+- **`docs/product/roadmap-agripv-restore.md`**: C2 status.
+
+### Added — Restore: several options per cell (ADR-0013, Phase C1, 2026-12-14)
+
+This implements the owner's R0 b) of 2026-12-10 (`docs/domain/decision-memo-restore.md`). The
+details follow the owner's answers of 2026-12-14: a nullable key, a table of its own for why an
+option is offered, a column group on the screens, and the ADR, migration and screens without new
+options yet.
+
+- **`docs/architecture/adr-0013-restore-options.md`** answers U6 of
+  `docs/product/roadmap-agripv-restore.md`. It names five option keys and puts the first,
+  `peat_rewetting`, in the catalogue.
+- **Migration `0012_restore_options.sql`** adds:
+  - `outcome.restore_option`, allowed only on restore rows;
+  - the catalogue table `restore_option`;
+  - `restore_option_unit`, one finding per cell and option: *Voraussetzung liegt vor*, *trifft
+    nicht zu* or *nicht geprüft*;
+  - `restore_option_input`, the criterion values each finding read.
+- **The catalogue `restore-options-v1`** lives in `lib/scoring/restore/options.ts`
+  (`scoring-criteria.md` §4.7). The materialiser writes the findings before the cited methods.
+  Under `restore`, those methods write their rows once per option that applies.
+- **Screens:**
+  - The scenario comparison shows *Renaturierung* as a column group with one column per
+    applicable option, in fixed order and never by gain. A cell with no applicable option shows
+    *keine Renaturierungsoption*.
+  - The comparison has a new section, *Welche Renaturierungsoptionen?*, giving each option's
+    status, rule and inputs with their sources.
+  - The site summary gives each option's totals over the cells where the option applies.
+  - The side-by-side view has one switcher entry per option.
+  - The method page lists the catalogue.
+
+### Changed — Restore (ADR-0013)
+
+- **BREAKING:** the unique key of `outcome` is now
+  `(spatial_unit_id, scenario, restore_option, dimension, metric, method_version)`, with
+  `NULLS NOT DISTINCT`, so PostgreSQL 15 or later is required. A restore metric can have one row
+  per option. Every reader in the code groups by the option, and an outside reader must do the
+  same. `replaceOutcomesForPilotRegion` refuses a cited method's restore row that has no option.
+- `peat-climate-ipcc2013-v1` gives the rewetted balance only under `peat_rewetting`. A cell with no
+  peat now has no restore rows, where it used to show *trifft nicht zu*. Its comparison says
+  *keine Renaturierungsoption* and gives the reason. Cells with only Moorgley, Anmoorgley or
+  unclassified soil, and all of Sachsen, read *nicht geprüft*. This is listed for the owner's
+  review in `scoring-criteria.md` §4.7.
+- An install must run `pnpm db:migrate` and then `pnpm db:materialize`. Until it re-materialises,
+  its earlier restore rows show as one *Renaturierung* column.
+- On the Uckermark, `peat_rewetting` applies on 27 805 of 117 191 cells, does not apply on 87 267
+  and is *nicht geprüft* on 2 119.
+
+### Fixed — site summary
+
+- The outcomes table's scroll container on `/site` is now keyboard-focusable, which fixes the axe
+  rule `scrollable-region-focusable`, now that the table is wider.
+- A total over one cell reads "1 Zelle" instead of "alle 1 Zellen".
+
+### Added — Agri-PV in Brandenburg (`agripv-v1`, Phase B, 2026-12-10)
+
+Implemented under the owner's decisions of 2026-12-10 on `docs/domain/decision-memo-agripv.md`
+(G1–G9). Method version `0.3.3-dev`.
+
+- **Four sources confirmed** (`ingest/sources.manifest.json`, `docs/data/sources.md` §2.16, seed
+  rows): `mleuv-bb-dfbk` (Digitales Feldblockkataster 2027), `mleuv-bb-antragsdaten` (Agrarantrag
+  2026, anonymised), `mluk-bb-gloez2-moor` (GLÖZ-2 Moorkulisse) and `lgb-bb-alkis-bodenschaetzung`
+  (ALKIS NAS per Landkreis, 18 pinned files; `01_fetch.sh` fetches only the region's Landkreis).
+  All `dl-de/by-2-0`. The ALKIS licence note G9 asked for was found in the metadata record and the
+  BbgGeoNutzV Anlage (`docs/domain/evidence/2026-12-10-agripv-g9/`).
+- **Classification `agripv-v1`** (`lib/scoring/agripv-rules.ts`, `scoring-criteria.md` §6.3): new
+  criterion `agripv_farmland` — the dominant Feldblock category (Acker, Grünland, Dauerkultur)
+  where Feldblöcke cover ≥ 50 % of the cell, else *nicht vorgesehen*. It replaces CORINE land cover
+  for Agri-PV where it exists; Sachsen keeps the PV class, and the explorer says so.
+- **Prüfhinweise for Agri-PV only** — the EEG conditions for *besondere Solaranlagen*: GLÖZ-2
+  Moorkulisse; Dauergrünland with Natura 2000; Dauergrünland with an FFH-Lebensraumtyp. They do not
+  change the verdict; the materialised flag count for Agri-PV includes them (ADR-0009 amended).
+- **Facts shown, not scored**, on the parcel page (`components/AgripvFacts.tsx`): Feldblöcke,
+  crop 2026 with its shade response (Laub et al. 2022), Acker-/Grünlandzahl with *„kein amtlicher
+  Nachweis“*, and § 35 Abs. 1 Nr. 9 BauGB as text. New tables in migration `0011_agripv_facts.sql`;
+  ingest `ingest/real/18b_agripv_sources.sh`, `20c_sample_agripv.sql`.
+- **Outcome `agripv-yield-v1`** (`scoring-criteria.md` §4.5): capacity for Kategorie I and II
+  (Fraunhofer ISE guide 2025, p. 56) and Kategorie I annual yield, all as ranges; Kategorie II yield
+  *noch nicht modelliert*.
+- **Outcome `agripv-landuse-v1`** (`scoring-criteria.md` §4.6), the first land-use outcome: the
+  DIN SPEC 91434 requirements (≤ 10 % / 15 % land loss, ≥ 66 % crop yield) and ≥ 90 % farmable
+  area for vertical systems; ground-mounted PV's farmland loss *noch nicht modelliert*.
+- Method page section „Wie Flächen für Agri-PV eingeordnet werden“; Agri-PV Prüfhinweise in the
+  selection panel, the site summary, cells side by side and the GeoJSON/CSV export (new columns
+  `feldblock_kategorie_agripv`, `pruefhinweise_agripv_anzahl`, `pruefhinweise_agripv`); the share
+  card names the Feldblock category; the scenario chart shows Agri-PV Kategorie I yield.
+
+### Changed
+
+- **BREAKING:** `pv-yield-v1` now returns *trifft nicht zu* for `develop_agripv` instead of
+  *noch nicht modelliert*, because Agri-PV has its own method. The version name was kept: no PV
+  number changed.
+- The heading of the PV method section now names ground-mounted PV only.
+- `bkg-dgm200`: BKG removed the 2020 file from `aktuell/`; the manifest points to the identical
+  file under `2020/` (same md5). Whether to move to the 2026 edition is open (`sources.md` §2.7).
+- `lfu-bb-biotopkataster` re-pinned to the edition of 2026-10-20 after the pin stopped the run;
+  fields and licence statement unchanged (`sources.md` §2.12).
+- `decision-memo-agripv.md`: EEG wording corrected after reading at gesetze-im-internet.de
+  (§ 3 Nr. 34a cites § 11 GAPKondV; §§ 37, 48 have a letter f). Status: implemented.
+
+### Fixed — ingest on GDAL 3.8
+
+- `ingest/real/14_protection.sh` reads the GeoPackage's geometry column name (`the_geom` from the
+  LfU WFS) instead of assuming `geometry`.
+- `ingest/real/19_regions.sh` appends the Kreise to `staging.vg25_region` by its full name; with
+  the bare name GDAL looked in `public` and stopped.
+- `ingest/real/18b_agripv_sources.sh`: the DFBK's ESRI index (`.sbn`) is stale and is not used; the
+  Agrarantrag's `.dbf` is read as CP1252 although its `.cpg` says UTF-8; ALKIS tiles are read with
+  `-sql` (GDAL refuses `-select` with `-append`) and tiles without Bodenschätzung are skipped and
+  counted.
+- `ingest/real/20c_sample_agripv.sql`: the dominant Feldblock category in one window-function pass
+  instead of a per-cell scan.
+
+### Decided — Agri-PV and `restore` memos (2026-12-10)
+
+- The owner accepted every recommendation of `docs/domain/decision-memo-agripv.md` (G1–G9) and
+  `docs/domain/decision-memo-restore.md` (R0–R7), with R2 = the German inventory factor for soil
+  carbon and R5 = habitat as categories plus target-biotope text (D5 stands). Recorded in both
+  memos and as O5 in `docs/product/roadmap-agripv-restore.md`. Nothing implemented yet; G9's
+  verifications remain conditions for Phase B.
+
 ### Added — plan: Agri-PV and *restore* in Brandenburg before the area grows
 
 - `docs/product/roadmap-agripv-restore.md`: the `CLAUDE.md` §2 plan for the owner's instruction

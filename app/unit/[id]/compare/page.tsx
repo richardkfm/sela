@@ -19,6 +19,9 @@ import { getSpatialUnitById } from "@/lib/db/queries/spatial-units";
 import { listHabitatOverlapsForUnits, regionHasHabitatData } from "@/lib/db/queries/habitat";
 import { habitatFacts, habitatSummaryDe, summariseHabitat } from "@/lib/scoring/habitat";
 import { listOutcomeInputsForUnit, listOutcomesForUnit, type OutcomeInputRow } from "@/lib/db/queries/outcomes";
+import { listRestoreOptionsForUnits, type RestoreOptionUnitRow } from "@/lib/db/queries/restore-options";
+import { RESTORE_OPTIONS, restoreContextOf, type RestoreContext, type RestoreOptionStatus } from "@/lib/scoring/restore/options";
+import { RestoreOptionDetails } from "@/components/RestoreOptionDetails";
 import { pilotRegionInfo } from "@/lib/pilot-region";
 import { PageShell, regionCrumbs } from "@/components/PageShell";
 import { municipalitiesForUnits } from "@/lib/db/queries/municipalities";
@@ -26,11 +29,14 @@ import { scenarioTokenCssVar, scenarioTokens } from "@/lib/design/tokens";
 import { formatCriterionValue } from "@/lib/scoring/format-value";
 import { CURRENT_METHOD_VERSION } from "@/lib/scoring/method-version";
 import { CITED_OUTCOME_METHODS } from "@/lib/scoring/nature";
+import { AGRIPV_YIELD_KAT1 } from "@/lib/scoring/energy/agripv-yield";
 import { PV_ANNUAL_YIELD } from "@/lib/scoring/energy/pv-yield";
 import {
   DIMENSION_LABEL_DE,
   buildComparisonLines,
+  comparisonColumns,
   comparisonMethodVersions,
+  restoreOptionsIn,
   type OutcomeCell,
 } from "@/lib/scoring/outcome-display";
 import { SCENARIOS, type Scenario } from "@/lib/scoring/types";
@@ -40,8 +46,8 @@ export const dynamic = "force-dynamic";
 
 const CELL_STYLE = { padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)", verticalAlign: "top" } as const;
 
-function Cell({ cell }: { cell: OutcomeCell }) {
-  if (cell.kind === "not_modelled") return <NotModelledBadge />;
+function Cell({ cell }: { cell: OutcomeCell | undefined }) {
+  if (!cell || cell.kind === "not_modelled") return <NotModelledBadge />;
   if (cell.kind === "not_applicable") return <NotApplicableBadge reasonDe={cell.reasonDe} />;
   return (
     <>
@@ -71,9 +77,10 @@ export default async function CompareScenariosPage({ params }: { params: Promise
   if (!unit) notFound();
 
   const versions = comparisonMethodVersions(CURRENT_METHOD_VERSION);
-  const [rows, inputs, definitions, sources, habitat, hasHabitatData] = await Promise.all([
+  const [rows, inputs, restoreFindings, definitions, sources, habitat, hasHabitatData] = await Promise.all([
     listOutcomesForUnit(id, versions),
     listOutcomeInputsForUnit(id, versions),
+    listRestoreOptionsForUnits([id]),
     listCriterionDefinitions(),
     listSources(),
     listHabitatOverlapsForUnits([id]),
@@ -82,17 +89,28 @@ export default async function CompareScenariosPage({ params }: { params: Promise
   const region = pilotRegionInfo(unit.pilotRegion);
   const municipality = (await municipalitiesForUnits([id])).get(id) ?? null;
   const crumbs = await regionCrumbs(unit.pilotRegion, { municipality, unitId: id });
-  const lines = buildComparisonLines(rows.map((r) => r.outcome));
+  // ADR-0013 §5: restore as a group of the options that apply here, in
+  // catalogue order; with findings but none applying, one column that says so.
+  const outcomes = rows.map((r) => r.outcome);
+  const columns = comparisonColumns(restoreOptionsIn(outcomes));
+  const restoreColumns = columns.filter((c) => c.scenario === "restore");
+  const grouped = restoreColumns.some((c) => c.restoreOption !== null);
+  const noRestoreOption = !grouped && restoreFindings.length > 0;
+  const lines = buildComparisonLines(outcomes, columns);
   const citedLines = lines.filter((l) => l.methodVersion !== null);
-  const showsIllustrative = region.kind === "fixture" || lines.some((l) => l.methodVersion === null && SCENARIOS.some((s) => l.cells[s].kind !== "not_modelled"));
+  const showsIllustrative = region.kind === "fixture" || lines.some((l) => l.methodVersion === null && columns.some((c) => l.cells[c.key]?.kind !== "not_modelled"));
+  const optionName = new Map(RESTORE_OPTIONS.map((o) => [o.id, o.nameDe]));
+  const headStyle = { textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" } as const;
 
   // The energy chart only earns its place when some scenario has energy
   // output; an empty chart would read as "no energy", which is not what
-  // "not modelled" says. One measure only — the annual yield where the cited
-  // method (pv-yield-v1) provides it, else the illustrative placeholder — and
+  // "not modelled" says. One measure only — the annual yield per hectare where
+  // a cited method provides it (pv-yield-v1 for ground-mounted PV,
+  // agripv-yield-v1 Kategorie I for Agri-PV; both MWh/ha·a), else the
+  // illustrative placeholder — and
   // a range is drawn as a range, never as its central value alone (ADR-0008 §2).
   const modelledEnergy = rows.filter((r) => r.dimension === "energy" && r.outcome.status === "modelled");
-  const citedYield = modelledEnergy.filter((r) => r.outcome.metric === PV_ANNUAL_YIELD);
+  const citedYield = modelledEnergy.filter((r) => r.outcome.metric === PV_ANNUAL_YIELD || r.outcome.metric === AGRIPV_YIELD_KAT1);
   const energyRows = citedYield.length > 0 ? citedYield : modelledEnergy.filter((r) => r.outcome.metric === "energy");
   const energyByScenario = new Map(energyRows.map((r) => [r.scenario, r.outcome.value ?? 0]));
   const energyRangeByScenario = new Map(
@@ -214,22 +232,36 @@ export default async function CompareScenariosPage({ params }: { params: Promise
           </caption>
           <thead>
             <tr>
-              <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
+              <th scope="col" rowSpan={grouped ? 2 : 1} style={headStyle}>
                 Dimension
               </th>
-              {SCENARIOS.map((scenario) => (
-                <th
-                  key={scenario}
-                  scope="col"
-                  style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}
-                >
-                  {scenarioTokens[SCENARIO_TOKEN_KEY[scenario]].labelDe}
-                </th>
-              ))}
+              {SCENARIOS.map((scenario) =>
+                scenario === "restore" && grouped ? (
+                  <th key={scenario} scope="colgroup" colSpan={restoreColumns.length} style={{ ...headStyle, borderBottom: "1px solid var(--text-secondary)" }}>
+                    {scenarioTokens[SCENARIO_TOKEN_KEY[scenario]].labelDe}
+                    <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 400, color: "var(--text-secondary)" }}>
+                      Optionen in fester Reihenfolge, nicht nach Wirkung
+                    </span>
+                  </th>
+                ) : (
+                  <th key={scenario} scope="col" rowSpan={grouped ? 2 : 1} style={headStyle}>
+                    {scenarioTokens[SCENARIO_TOKEN_KEY[scenario]].labelDe}
+                  </th>
+                ),
+              )}
             </tr>
+            {grouped && (
+              <tr>
+                {restoreColumns.map((c) => (
+                  <th key={c.key} scope="col" style={{ ...headStyle, fontWeight: 600, fontSize: "0.85rem" }}>
+                    {optionName.get(c.restoreOption!) ?? c.restoreOption}
+                  </th>
+                ))}
+              </tr>
+            )}
           </thead>
           <tbody>
-            {lines.map((line) => (
+            {lines.map((line, lineIndex) => (
               <tr key={`${line.dimension}/${line.metric}`}>
                 <th scope="row" style={{ ...CELL_STYLE, textAlign: "left", fontWeight: 600 }}>
                   {line.metricLabelDe ? (
@@ -243,11 +275,22 @@ export default async function CompareScenariosPage({ params }: { params: Promise
                     DIMENSION_LABEL_DE[line.dimension]
                   )}
                 </th>
-                {SCENARIOS.map((scenario) => (
-                  <td key={scenario} className="tabular-nums" style={CELL_STYLE}>
-                    <Cell cell={line.cells[scenario]} />
-                  </td>
-                ))}
+                {columns.map((column) => {
+                  if (column.scenario === "restore" && noRestoreOption) {
+                    // One statement for the whole column, on its first row: no option applies here.
+                    return lineIndex === 0 ? (
+                      <td key={column.key} rowSpan={lines.length} style={{ ...CELL_STYLE, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+                        Keine Renaturierungsoption für diese Fläche –{" "}
+                        <a href="#restore-options-heading">warum</a>
+                      </td>
+                    ) : null;
+                  }
+                  return (
+                    <td key={column.key} className="tabular-nums" style={CELL_STYLE}>
+                      <Cell cell={line.cells[column.key]} />
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
@@ -262,6 +305,8 @@ export default async function CompareScenariosPage({ params }: { params: Promise
         </p>
       )}
 
+      {restoreFindings.length > 0 && <RestoreOptions findings={restoreFindings} context={restoreContextOf(unit.pilotRegion)} definitionNames={new Map(definitions.map((d) => [d.id, d.nameDe]))} sources={new Map(sources.map((s) => [s.id, s]))} />}
+
       {citedLines.length > 0 && (
         <Provenance
           lines={citedLines.map((l) => ({ methodVersion: l.methodVersion!, metric: l.metric, labelDe: l.metricLabelDe! }))}
@@ -271,7 +316,9 @@ export default async function CompareScenariosPage({ params }: { params: Promise
         />
       )}
       <PrintFooter
-        sources={sources.filter((s) => inputs.some((i) => i.sourceId === s.id))}
+        sources={sources.filter(
+          (s) => inputs.some((i) => i.sourceId === s.id) || restoreFindings.some((f) => f.inputs.some((i) => i.sourceId === s.id)),
+        )}
         methodVersions={versions}
       />
     </PageShell>
@@ -291,7 +338,7 @@ function CitedMethodsNote({ othersNotModelled }: { othersNotModelled: boolean })
         background: "var(--surface-1)",
       }}
     >
-      Energie-, Klima- und Wasserwerte folgen zitierten Methoden (siehe{" "}
+      Energie-, Klima-, Wasser- und Flächennutzungswerte folgen zitierten Methoden (siehe{" "}
       <Link href="/method#ergebnis-methoden">Methode</Link>)
       {othersNotModelled ? "; die übrigen Dimensionen sind noch nicht modelliert." : "."} sela ersetzt keine
       Planungsentscheidung.
@@ -359,6 +406,80 @@ function Provenance({
           </div>
         );
       })}
+    </section>
+  );
+}
+
+const RESTORE_STATUS_DE: Record<RestoreOptionStatus, string> = {
+  applies: "Voraussetzung liegt vor",
+  not_applicable: "trifft nicht zu",
+  not_checked: "nicht geprüft",
+};
+
+/**
+ * "Welche Renaturierungsoptionen?" — every option of the catalogue, whether
+ * this cell's land type allows it, by which rule, and the criterion values the
+ * finding was read from with their sources (ADR-0013 §3). The reason is
+ * re-derived from those stored values by the same rule that decided.
+ */
+function RestoreOptions({
+  findings,
+  context,
+  definitionNames,
+  sources,
+}: {
+  findings: readonly RestoreOptionUnitRow[];
+  context: RestoreContext;
+  definitionNames: ReadonlyMap<string, string>;
+  sources: ReadonlyMap<string, Parameters<typeof SourceAttribution>[0]["source"]>;
+}) {
+  const byOption = new Map(findings.map((f) => [f.optionId, f]));
+  return (
+    <section aria-labelledby="restore-options-heading" style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+      <h2 id="restore-options-heading" style={{ fontSize: "1.05rem", fontWeight: 600, margin: "0.5rem 0 0" }}>
+        Welche Renaturierungsoptionen?
+      </h2>
+      <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--text-secondary)" }}>
+        Eine Option wird aufgeführt, wo die Bodenart oder Nutzung, die sie voraussetzt, in dieser Zelle vorliegt. Ob
+        sie hier erlaubt, gefördert, sinnvoll oder geplant ist, sagt sela nicht. Die Optionen stehen in fester
+        Reihenfolge, nicht nach Wirkung; wo mehrere vorliegen, schließen sie einander nicht aus.
+      </p>
+      <ul style={{ margin: 0, paddingLeft: "1.2rem", fontSize: "0.9rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+        {RESTORE_OPTIONS.map((option) => {
+          const finding = byOption.get(option.id);
+          if (!finding) return null;
+          const derived = option.find(
+            finding.inputs.map((i) => ({ ...i, spatialUnitId: finding.spatialUnitId, methodVersion: finding.catalogueVersion, id: i.criterionValueId })),
+            context,
+          );
+          const reasonDe = derived.status === finding.status ? derived.reasonDe : null;
+          return (
+            <li key={option.id}>
+              <strong style={{ fontWeight: 600 }}>{option.nameDe}</strong>: {RESTORE_STATUS_DE[finding.status]}
+              {reasonDe && <> – {reasonDe}</>}
+              <span style={{ display: "block", color: "var(--text-secondary)" }}>
+                Regel ({finding.catalogueVersion}): Voraussetzung liegt vor, {option.appliesWhereDe}
+              </span>
+              {finding.inputs.length > 0 && (
+                <ul style={{ margin: "0.2rem 0 0", paddingLeft: "1.2rem" }}>
+                  {finding.inputs.map((input) => {
+                    const source = sources.get(input.sourceId);
+                    return (
+                      <li key={input.criterionValueId}>
+                        <Link href={`/criterion/${input.criterionId}`}>{definitionNames.get(input.criterionId) ?? input.criterionId}</Link>
+                        : <span className="tabular-nums">{formatCriterionValue(input.criterionId, input.value, input.unit)}</span>{" "}
+                        <ConfidenceMark confidence={input.confidence} compact /> ·{" "}
+                        <span style={{ fontSize: "0.8rem" }}>{source ? <SourceAttribution source={source} /> : input.sourceId}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {finding.status === "applies" && <RestoreOptionDetails option={option} />}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

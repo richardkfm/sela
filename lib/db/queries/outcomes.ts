@@ -5,12 +5,13 @@
 
 import { computeOutcomeDelta } from "@/lib/scoring/outcomes";
 import type { OutcomeMethod } from "@/lib/scoring/nature/method";
-import type { Confidence, OutcomeDelta, OutcomeDimension, OutcomeRow, Scenario } from "@/lib/scoring/types";
+import type { Confidence, OutcomeDelta, OutcomeDimension, OutcomeRow, RestoreOptionId, Scenario } from "@/lib/scoring/types";
 import { getPool, query } from "../client";
 
-interface OutcomeSqlRow {
+export interface OutcomeSqlRow {
   spatial_unit_id: string;
   scenario: Scenario;
+  restore_option: RestoreOptionId | null;
   dimension: OutcomeDimension;
   metric: string;
   value: string | null;
@@ -22,10 +23,15 @@ interface OutcomeSqlRow {
   method_version: string;
 }
 
-function toOutcomeRow(row: OutcomeSqlRow): OutcomeRow {
+/** The columns every outcome read selects, in OutcomeSqlRow's shape. */
+export const OUTCOME_COLUMNS =
+  "spatial_unit_id, scenario, restore_option, dimension, metric, value, value_low, value_high, unit, confidence, status, method_version";
+
+export function toOutcomeRow(row: OutcomeSqlRow): OutcomeRow {
   return {
     spatialUnitId: row.spatial_unit_id,
     scenario: row.scenario,
+    restoreOption: row.restore_option,
     dimension: row.dimension,
     metric: row.metric,
     value: row.value === null ? null : Number(row.value),
@@ -50,7 +56,8 @@ export interface OutcomeComparisonRow {
 
 /**
  * Every scenario × dimension × metric outcome for one unit under the given
- * methods, each paired with its delta against status_quo of the same method —
+ * methods — under restore, one per applicable option (ADR-0013) — each paired
+ * with its delta against status_quo of the same method —
  * the data the scenario comparison screen (roadmap §5.1, the centerpiece)
  * renders directly.
  */
@@ -59,8 +66,7 @@ export async function listOutcomesForUnit(
   methodVersions: readonly string[],
 ): Promise<OutcomeComparisonRow[]> {
   const rows = await query<OutcomeSqlRow>(
-    `SELECT spatial_unit_id, scenario, dimension, metric, value, value_low, value_high, unit, confidence, status,
-            method_version
+    `SELECT ${OUTCOME_COLUMNS}
      FROM outcome
      WHERE spatial_unit_id = $1 AND method_version = ANY($2::text[])`,
     [spatialUnitId, methodVersions],
@@ -83,6 +89,7 @@ export interface OutcomeInputRow {
   readonly dimension: OutcomeDimension;
   readonly metric: string;
   readonly scenario: Scenario;
+  readonly restoreOption: RestoreOptionId | null;
   readonly criterionValueId: number;
   readonly criterionId: string;
   readonly value: number;
@@ -101,6 +108,7 @@ export async function listOutcomeInputsForUnit(
     dimension: OutcomeDimension;
     metric: string;
     scenario: Scenario;
+    restore_option: RestoreOptionId | null;
     criterion_value_id: string;
     criterion_id: string;
     value: string;
@@ -108,7 +116,7 @@ export async function listOutcomeInputsForUnit(
     confidence: Confidence;
     source_id: string;
   }>(
-    `SELECT o.method_version, o.dimension, o.metric, o.scenario, cv.id AS criterion_value_id, cv.criterion_id,
+    `SELECT o.method_version, o.dimension, o.metric, o.scenario, o.restore_option, cv.id AS criterion_value_id, cv.criterion_id,
             cv.value, cv.unit, cv.confidence, cv.source_id
      FROM outcome o
      JOIN outcome_input oi ON oi.outcome_id = o.id
@@ -122,6 +130,7 @@ export async function listOutcomeInputsForUnit(
     dimension: r.dimension,
     metric: r.metric,
     scenario: r.scenario,
+    restoreOption: r.restore_option,
     criterionValueId: Number(r.criterion_value_id),
     criterionId: r.criterion_id,
     value: Number(r.value),
@@ -166,17 +175,18 @@ export async function listOutcomeMethods(methodVersions: readonly string[]): Pro
 }
 
 /**
- * Upserts one outcome row on the (spatial_unit_id, scenario, dimension,
- * metric, method_version) unique constraint. Used by
+ * Upserts one outcome row on the (spatial_unit_id, scenario, restore_option,
+ * dimension, metric, method_version) unique constraint (ADR-0013). Used by
  * ingest/07_materialize_scores.ts — this module never aggregates an
  * outcome itself, only persists one `computeOutcomeRow` already produced.
  */
 export async function upsertOutcomeRow(row: OutcomeRow): Promise<void> {
   await getPool().query(
     `INSERT INTO outcome
-       (spatial_unit_id, scenario, dimension, metric, value, value_low, value_high, unit, confidence, status, method_version)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-     ON CONFLICT (spatial_unit_id, scenario, dimension, metric, method_version) DO UPDATE
+       (spatial_unit_id, scenario, dimension, metric, value, value_low, value_high, unit, confidence, status, method_version,
+        restore_option)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+     ON CONFLICT ON CONSTRAINT outcome_unit_scenario_option_dimension_metric_method_key DO UPDATE
        SET value = EXCLUDED.value,
            value_low = EXCLUDED.value_low,
            value_high = EXCLUDED.value_high,
@@ -196,6 +206,7 @@ export async function upsertOutcomeRow(row: OutcomeRow): Promise<void> {
       row.confidence,
       row.status,
       row.methodVersion,
+      row.restoreOption,
     ],
   );
 }
@@ -234,7 +245,8 @@ export interface OutcomeWithInputs {
  * many to hold at once.
  *
  * Refuses a `modelled` row without inputs — the rule ADR-0008 states is
- * enforced here rather than by a trigger.
+ * enforced here rather than by a trigger — and a restore row without its
+ * restoration option (ADR-0013 §1): every caller writes a cited method.
  */
 export async function replaceOutcomesForPilotRegion(
   pilotRegion: string,
@@ -247,12 +259,25 @@ export async function replaceOutcomesForPilotRegion(
 
   const flush = async (batch: readonly OutcomeWithInputs[]) => {
     const rows = batch.map((o) => o.row);
-    await client.query(
+    // The new ids come back with their key, so the links below need no join
+    // back to outcome: inside this transaction the planner's statistics still
+    // count the table before the run, and a join planned on them is a nested
+    // loop over every row inserted so far (found on a fresh database,
+    // 2026-12-10).
+    const inserted = await client.query<{
+      id: string;
+      spatial_unit_id: string;
+      scenario: string;
+      restore_option: string | null;
+      dimension: string;
+      metric: string;
+    }>(
       `INSERT INTO outcome
          (spatial_unit_id, scenario, dimension, metric, value, value_low, value_high, unit, confidence, status,
-          method_version)
+          method_version, restore_option)
        SELECT * FROM unnest($1::uuid[], $2::text[], $3::text[], $4::text[], $5::float8[], $6::float8[],
-                            $7::float8[], $8::text[], $9::text[], $10::text[], $11::text[])`,
+                            $7::float8[], $8::text[], $9::text[], $10::text[], $11::text[], $12::text[])
+       RETURNING id, spatial_unit_id, scenario, restore_option, dimension, metric`,
       [
         rows.map((r) => r.spatialUnitId),
         rows.map((r) => r.scenario),
@@ -265,28 +290,25 @@ export async function replaceOutcomesForPilotRegion(
         rows.map((r) => r.confidence),
         rows.map((r) => r.status),
         rows.map((r) => r.methodVersion),
+        rows.map((r) => r.restoreOption),
       ],
     );
 
-    const links = batch.flatMap(({ row, criterionValueIds }) => criterionValueIds.map((id) => ({ row, id })));
+    const key = (unit: string, scenario: string, option: string | null, dimension: string, metric: string) =>
+      `${unit}|${scenario}|${option ?? ""}|${dimension}|${metric}`;
+    const idByKey = new Map(
+      inserted.rows.map((r) => [key(r.spatial_unit_id, r.scenario, r.restore_option, r.dimension, r.metric), r.id]),
+    );
+    const links = batch.flatMap(({ row, criterionValueIds }) => {
+      const outcomeId = idByKey.get(key(row.spatialUnitId, row.scenario, row.restoreOption, row.dimension, row.metric));
+      return outcomeId === undefined ? [] : criterionValueIds.map((id) => ({ outcomeId, id }));
+    });
     if (links.length > 0) {
       await client.query(
         `INSERT INTO outcome_input (outcome_id, criterion_value_id)
-         SELECT o.id, i.criterion_value_id
-         FROM unnest($1::uuid[], $2::text[], $3::text[], $4::text[], $5::bigint[])
-              AS i(spatial_unit_id, scenario, dimension, metric, criterion_value_id)
-         JOIN outcome o
-           ON o.spatial_unit_id = i.spatial_unit_id AND o.scenario = i.scenario AND o.dimension = i.dimension
-          AND o.metric = i.metric AND o.method_version = $6
+         SELECT * FROM unnest($1::bigint[], $2::bigint[])
          ON CONFLICT DO NOTHING`,
-        [
-          links.map((l) => l.row.spatialUnitId),
-          links.map((l) => l.row.scenario),
-          links.map((l) => l.row.dimension),
-          links.map((l) => l.row.metric),
-          links.map((l) => l.id),
-          methodVersion,
-        ],
+        [links.map((l) => l.outcomeId), links.map((l) => l.id)],
       );
     }
     written += batch.length;
@@ -304,6 +326,11 @@ export async function replaceOutcomesForPilotRegion(
       const { row, criterionValueIds } = outcome;
       if (row.methodVersion !== methodVersion) {
         throw new Error(`outcome for ${row.spatialUnitId} has method ${row.methodVersion}, expected ${methodVersion}`);
+      }
+      if (row.scenario === "restore" && row.restoreOption === null) {
+        throw new Error(
+          `restore outcome ${row.dimension}/${row.metric} for ${row.spatialUnitId} has no restoration option (ADR-0013)`,
+        );
       }
       if (row.status === "modelled" && criterionValueIds.length === 0) {
         throw new Error(

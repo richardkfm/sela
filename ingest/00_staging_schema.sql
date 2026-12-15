@@ -19,3 +19,12 @@ CREATE TABLE IF NOT EXISTS staging.raw_sample (
   unit            text,
   PRIMARY KEY (spatial_unit_id, criterion_id)
 );
+
+-- The share behind each cell's agripv_farmland value (ingest/real/20c_sample_agripv.sql),
+-- read by 21_write_values.sql for its confidence. Declared here so step 21 runs
+-- for a Land without the Agri-PV sources too.
+CREATE TABLE IF NOT EXISTS staging.agripv_farmland_dominant (
+  spatial_unit_id uuid PRIMARY KEY,
+  code            smallint NOT NULL,
+  share           double precision NOT NULL
+);
