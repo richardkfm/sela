@@ -20,7 +20,7 @@ import { listHabitatOverlapsForUnits, regionHasHabitatData } from "@/lib/db/quer
 import { habitatFacts, habitatSummaryDe, summariseHabitat } from "@/lib/scoring/habitat";
 import { listOutcomeInputsForUnit, listOutcomesForUnit, type OutcomeInputRow } from "@/lib/db/queries/outcomes";
 import { listRestoreOptionsForUnits, type RestoreOptionUnitRow } from "@/lib/db/queries/restore-options";
-import { RESTORE_OPTIONS, restoreContextOf, type RestoreContext, type RestoreOptionStatus } from "@/lib/scoring/restore/options";
+import { RESTORE_OPTIONS, RESTORE_STATUS_DE, restoreContextOf, type RestoreContext } from "@/lib/scoring/restore/options";
 import { RestoreOptionDetails } from "@/components/RestoreOptionDetails";
 import { pilotRegionInfo } from "@/lib/pilot-region";
 import { PageShell, regionCrumbs } from "@/components/PageShell";
@@ -409,12 +409,6 @@ function Provenance({
     </section>
   );
 }
-
-const RESTORE_STATUS_DE: Record<RestoreOptionStatus, string> = {
-  applies: "Voraussetzung liegt vor",
-  not_applicable: "trifft nicht zu",
-  not_checked: "nicht geprüft",
-};
 
 /**
  * "Welche Renaturierungsoptionen?" — every option of the catalogue, whether

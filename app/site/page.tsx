@@ -216,6 +216,9 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
           <a className="btn btn-small" href={`/api/site/export?ids=${cellIds.join(",")}&format=csv`} download>
             CSV herunterladen
           </a>
+          <a className="btn btn-small" href={`/api/site/export?ids=${cellIds.join(",")}&format=csv-ergebnisse`} download>
+            Ergebnisse als CSV
+          </a>
           {set.units.length >= 2 && set.units.length <= MAX_SIDE_BY_SIDE && (
             <Link className="btn btn-small" href={`/compare?ids=${cellIds.join(",")}&scenario=develop_pv`}>
               Zellen nebeneinander vergleichen
