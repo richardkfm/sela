@@ -1,6 +1,6 @@
 # sela MVP — product definition
 
-**Version band:** `0.1.x` (planning) · **Status:** first draft · **Last updated:** 2026-10-10 (F1 amended for two Länder; U11)
+**Version band:** `0.1.x` (planning) · **Status:** first draft · **Last updated:** 2026-12-17 (Agri-PV and `restore` in Brandenburg: §5, F5, U2, v0.3 progress)
 
 This is the source of truth for what the first version of sela does and does not do. Later domain, data, and architecture documents refine it; they do not silently widen it.
 
@@ -65,6 +65,15 @@ Four, always compared, never shown alone. Every scenario produces the **same out
 | `preserve` | What is preserved if it stays untouched? | The value already present and at risk — carbon stock, habitat, water retention, soil function — expressed as what is protected rather than as zero development |
 | `restore` | What improves if it is restored or renatured? | Realistic restoration options for this land type, with the outcome uplift each would deliver and an indicative time-to-effect |
 
+*Amended 2026-12-14 (ADR-0013, `docs/domain/decision-memo-restore.md`, `decision-memo-restore-options.md`):*
+`restore` is one scenario with several **options** per cell, listed side by side in a fixed order,
+never ranked and never summed: peat rewetting everywhere a peat map exists, and in Brandenburg also
+cropland to extensive grassland, afforestation, *Waldumbau* and floodplain restoration. A cell shows
+which options its land type allows (*Voraussetzung liegt vor*, *trifft nicht zu*, *nicht geprüft*);
+whether an option is permitted, funded or advisable, sela does not say. Time-to-effect is given as
+cited bands, never as sela's own years. *Develop* gained Agri-PV as a technology of its own in
+Brandenburg (`docs/domain/decision-memo-agripv.md`, 2026-12-10).
+
 Two rules that keep the comparison honest:
 
 1. **`status quo` is never the implied default.** Doing nothing is a choice with its own gains and losses, and is displayed with the same prominence as the others.
@@ -90,6 +99,7 @@ climate, water and habitat stay *noch nicht eingelesen* there until a source pas
 
 **F5 — Export and share.** Produce a scenario card (`docs/product/design-language.md` §7) or a printable comparison. Every export carries its sources, its date, and its advisory disclaimer — an export that cannot cite itself does not render.
 *Amended 2026-09-28:* the scenario comparison, the site summary and the side-by-side comparison print with a footer carrying the date, the method versions, every source's notice and the advisory note.
+*Amended 2026-12-17 (roadmap-agripv-restore.md Phase D):* a site's files carry what its screens show. GeoJSON and the cell CSV add the restore finding per option; GeoJSON adds every cited outcome under every scenario (restore: per option) with range, unit, confidence and method version; a third file, *Ergebnisse als CSV*, holds the same outcomes as one row per cell, scenario and metric, each row citing the sources its value is computed from. *Noch nicht modelliert* and *trifft nicht zu* are kept as rows, never dropped.
 
 **F6 — Compare parcels** *(v0.3, municipality flow).* Place several parcels side by side under one scenario to answer "where should this go" rather than "what should happen here".
 *Amended 2026-09-28:* built for 2 to 6 cells, one scenario at a time, with no ranking; several cells (up to 100) can also be summarised as one site, with counts and area sums that state their coverage.
@@ -152,7 +162,7 @@ Recorded rather than assumed. Each blocks or reshapes work in a later band.
 | # | Question | Blocks |
 |---|---|---|
 | U1 | Spatial unit: ALKIS *Flurstück* vs. generated grid (e.g. 100 m hex)? ALKIS is per-*Bundesland* and often fee-based. | Data model, licensing budget, `0.2.x` architecture |
-| U2 | Which nature-capital indicators are defensible for v0.1 — soil carbon, biotope value points, habitat connectivity, groundwater recharge? Must be citable, never invented. **Partly closed 2026-09-24:** peat carbon and greenhouse-gas balance (IPCC 2013 Tier 1) and water balance (LfU ArcEGMO) for the Uckermark; habitat as categories, no points scale — `docs/domain/scoring-criteria.md` §4. Habitat connectivity and other *Länder* remain open. *2026-12-06:* options for four restoration options in Brandenburg and for a habitat points scale (BKompV Anlage 2) are in `docs/domain/decision-memo-restore.md`, awaiting the owner. | `preserve` and `restore` scenarios |
+| U2 | Which nature-capital indicators are defensible for v0.1 — soil carbon, biotope value points, habitat connectivity, groundwater recharge? Must be citable, never invented. **Partly closed 2026-09-24:** peat carbon and greenhouse-gas balance (IPCC 2013 Tier 1) and water balance (LfU ArcEGMO) for the Uckermark; habitat as categories, no points scale — `docs/domain/scoring-criteria.md` §4. Habitat connectivity and other *Länder* remain open. *2026-12-06:* options for four restoration options in Brandenburg and for a habitat points scale (BKompV Anlage 2) are in `docs/domain/decision-memo-restore.md`. *Decided 2026-12-10 (R0–R7), built 2026-12-14:* habitat stays categories with a target text per option, **no points scale** (R5 a); soil carbon on mineral soil and afforestation carbon from the German inventory (NIR 2026); peat and erosion classes shown as facts, not scored (`docs/domain/scoring-criteria.md` §4.7). Habitat connectivity, floodplain gains and other *Länder* remain open. | `preserve` and `restore` scenarios |
 | U3 | Is grid-connection capacity (*Netzverknüpfungspunkte*) in MVP scope? Strongest real-world suitability driver; hardest public data to obtain. | PV and wind suitability credibility |
 | U4 | Hard regulatory constraints as filters or as scored penalties? | Interface design, legal exposure |
 | U5 | How much of the public interface is anonymous vs. account-gated? | Transparency positioning, infrastructure cost |
@@ -190,6 +200,13 @@ Each stated as something demonstrable, not as a feeling.
 > outcomes for climate (peat carbon stock and greenhouse-gas balance, both scenarios) and water
 > (percolation and root-zone moisture, *preserve* only), each traceable to its inputs and sources.
 > Energy, nature capital (habitat), land use and local benefit are still *noch nicht modelliert*.
+>
+> **Progress, 2026-12-17** (`docs/product/roadmap-agripv-restore.md`, Phases B–D): in Brandenburg,
+> Agri-PV is classified by the Feldblockkataster with its capacity, yield and the DIN SPEC 91434
+> land-use requirements; `restore` lists five options per cell with cited carbon and land-use
+> outcomes, time bands and target texts; a site's export files carry the findings and every
+> outcome. Habitat is still categories (no points scale, by decision), floodplain gains and
+> *Waldumbau* quantities are *noch nicht modelliert*, and local benefit is not modelled.
 
 - A real parcel in a pilot *Landkreis* can be selected and compared across all four scenarios, with real data.
 - From any displayed number, a user can reach its criterion record with source, licence, weight, and confidence — flow F4 works everywhere, with no dead ends.

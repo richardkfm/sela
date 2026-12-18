@@ -22,6 +22,13 @@ export const RESTORE_CATALOGUE_VERSION = "restore-options-v3";
 /** `not_applicable`: checked, the land type is absent. `not_checked`: an input has no value for this cell. */
 export type RestoreOptionStatus = "applies" | "not_applicable" | "not_checked";
 
+/** A finding's status in the words every screen and export uses. */
+export const RESTORE_STATUS_DE: Readonly<Record<RestoreOptionStatus, string>> = {
+  applies: "Voraussetzung liegt vor",
+  not_applicable: "trifft nicht zu",
+  not_checked: "nicht geprüft",
+};
+
 export interface RestoreOptionFinding {
   readonly status: RestoreOptionStatus;
   /** The criterion values the finding was read from (restore_option_input). */

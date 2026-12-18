@@ -25,6 +25,26 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — Exports carry restore findings and every outcome (Phase D, 2026-12-17)
+
+The owner asked to *"Starte Phase D"* and chose: core scope (exports and the record, no map layer
+for restore), per option the status plus its outcomes, the outcomes of all scenarios, built
+directly with the choices listed for review.
+
+- **Site exports** (`app/api/site/export/route.ts`, `lib/site/export.ts`):
+  - GeoJSON and the cell CSV gain one column per restore option, `renaturierung_<option>`, with
+    the finding in the screen's words.
+  - GeoJSON gains `ergebnisse` per cell: every cited outcome under every scenario (restore: per
+    option) with value, range ends, unit, confidence, status, reason and method version.
+  - New format `csv-ergebnisse` (*Ergebnisse als CSV* on the site page): the same outcomes, one row
+    per cell, scenario and metric. Each row cites the sources its value is computed from.
+- **Shared labels:** `RESTORE_STATUS_DE` moves to `lib/scoring/restore/options.ts` so the screen
+  and the files use the same words.
+- **Tests:** `lib/__tests__/site-export.test.ts`; `tests/e2e/export.spec.ts` covers the new
+  columns and format.
+- **Docs:** `design-language.md` §7b amended; `mvp.md` brought up to date (§5 restore options and
+  Agri-PV, F5, U2, v0.3 progress); the roadmap marks Phase D done.
+
 ### Added — Restore: peat and erosion facts, Waldumbau narrowed, afforestation in three pools (Phase C4, `restore-options-v3`, 2026-12-14)
 
 The owner asked to *"Mach weiter mit dem Rest von C4"* and chose to build on the recommendations:

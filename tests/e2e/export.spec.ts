@@ -14,6 +14,9 @@ test("a site exports as GeoJSON with its sources at the collection level", async
   expect(collection.features).toHaveLength(1);
   expect(collection.features[0].geometry.type).toBe("Polygon");
   expect(collection.features[0].properties.einordnung_pv).toBeTruthy();
+  // Phase D: the restore finding per option and the outcomes under every scenario travel with the cell.
+  expect(Object.keys(collection.features[0].properties)).toContain("renaturierung_peat_rewetting");
+  expect(Array.isArray(collection.features[0].properties.ergebnisse)).toBe(true);
   expect(collection.sela.sources.length).toBeGreaterThan(0);
   for (const source of collection.sela.sources) expect(source.notice.length).toBeGreaterThan(0);
 });
@@ -28,6 +31,15 @@ test("a site exports as CSV, every row citing its sources", async ({ request, ba
   const header = lines[0]!.split(";");
   for (const column of ["id", "flaeche_ha", "einordnung_pv", "quellen", "hinweis"]) expect(header).toContain(column);
   expect(lines[1]).toContain(id);
+});
+
+test("a site's outcomes export as a long CSV, every row citing its sources", async ({ request, baseURL }) => {
+  const id = await getSampleUnitId(request, baseURL!);
+  const response = await request.get(`/api/site/export?ids=${id}&format=csv-ergebnisse`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-disposition"]).toContain("-ergebnisse.csv");
+  const header = (await response.text()).replace(/^\uFEFF/, "").split(/\r?\n/)[0]!.split(";");
+  for (const column of ["id", "szenario", "kennzahl", "wert", "quellen", "hinweis"]) expect(header).toContain(column);
 });
 
 test("malformed export requests are refused", async ({ request }) => {
