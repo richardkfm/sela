@@ -3,8 +3,9 @@
 **Version band:** `0.3.x` · **Status:** milestone set by the project owner on 2026-10-10
 ("turn sela into a well designed and well usable planning tool for professional project planners
 and interested individuals too; add Saxony and Brandenburg as a whole; keep the small sector
-view"); planned and implemented on 2026-10-10 under that instruction, **pending the owner's
-confirmation in review** of every decision this document marks *gated* · **Last updated:** 2026-10-10
+view"); planned and implemented on 2026-10-10 under that instruction; **every decision this
+document marks *gated* was confirmed by the owner on 2026-12-18** ("Confirmed, merge PR #24") ·
+**Last updated:** 2026-12-18
 
 This document is the `CLAUDE.md` §2 plan for that instruction: the task restated, the
 assumptions, the unknowns, the phases, the files and the risks. It follows
@@ -45,7 +46,7 @@ not assumed.
 | A3 | A Landkreis view over a Land's grid may use the same 100 m cells the Land uses, so the Uckermark seen as a sector of Brandenburg is the same classification as the Uckermark seen on its own. | ST_HexagonGrid is anchored at the origin of the CRS, so cells coincide; the only difference is at the boundary (§6, R3). |
 | A4 | For Sachsen, what can be shipped now is: the PV classification (protection exclusion, land-cover tier, irradiation quartile, slope), the Prüfhinweise, the energy outcome, and search by *Gemeinde*. Climate (peat), water and habitat stay *noch nicht eingelesen* in Sachsen until a Saxon or national source passes the licence gate (§3 U3). | Those three methods read Brandenburg-only sources. The methods already return *noch nicht modelliert* when their inputs are absent (`lib/scoring/nature/`), so nothing has to be faked. |
 | A5 | The decided PV rules (`real-pv-v1`, ADR-0009) transfer to Sachsen unchanged: NSG and Nationalpark exclude; FFH, SPA, LSG and a Naturschutzgebiet below half a cell are Prüfhinweise. | The rule cites BNatSchG categories, not Brandenburg's. The Saxon data uses the same categories (`KATEGORIE` nach BNatSchG). Saxony's Flächennaturdenkmäler and Naturparke are loaded but neither exclude nor flag, like Brandenburg's Biosphärenreservat (memo Q1). |
-| A6 | The owner's instruction is the delegation under which the gated decisions below are taken, as on 2026-09-28; each is recorded as pending confirmation, and each chooses the conservative option. | `CLAUDE.md` §3 asks for confirmation; the session cannot get it mid-task. The precedent is the roadmap Steps 3–6. |
+| A6 | The owner's instruction is the delegation under which the gated decisions below are taken, as on 2026-09-28; each was recorded as pending confirmation and chooses the conservative option. Confirmed by the owner on 2026-12-18. | `CLAUDE.md` §3 asks for confirmation; the session cannot get it mid-task. The precedent is the roadmap Steps 3–6. |
 
 ## 3. Unknowns
 
@@ -64,8 +65,8 @@ stated fallback.
 
 ## 4. Phases
 
-Each phase names the `CLAUDE.md` §3 areas it touches; *gated* decisions are recorded as pending
-confirmation in review (A6).
+Each phase names the `CLAUDE.md` §3 areas it touches; *gated* decisions were recorded as pending
+confirmation in review (A6) and confirmed by the owner on 2026-12-18.
 
 ### Phase 1 — Regions as a hierarchy · gated (architecture, scope) — ADR-0012
 
