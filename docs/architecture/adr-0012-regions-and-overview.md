@@ -1,7 +1,7 @@
 # ADR-0012 — Regions as a hierarchy, cells stamped with their AGS, an overview pyramid for the map
 
 **Status:** Accepted under the owner's instruction of 2026-10-10 ("add Saxony and Brandenburg as a
-whole, keep the small sector view"), **pending confirmation in review** · **Band:** `0.3.x` ·
+whole, keep the small sector view"), **confirmed by the owner on 2026-12-18** (PR #24) · **Band:** `0.3.x` ·
 **Date:** 2026-10-10 · **Amends:** ADR-0001 (grid per region), ADR-0007 (tiles), ADR-0010 (the
 *Gemeinde* join), the schema (migration `0010_regions_and_overview.sql`), `lib/pilot-region.ts`
 

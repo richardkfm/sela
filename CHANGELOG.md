@@ -25,6 +25,14 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Changed — the two-Länder milestone is confirmed (2026-12-18)
+
+- The owner confirmed the gated decisions of the two-Länder milestone ("Confirmed, merge PR #24")
+  and PR #24 was merged into `main`. ADR-0012, `docs/product/roadmap-planning-tool.md`,
+  `CLAUDE.md` §1 and the README no longer record the milestone as pending. Roadmap Steps 3–6
+  (2026-09-28; `decision-memo-energy-outcome.md`, `decision-memo-finding-land.md`,
+  `decision-memo-habitat.md`) are not covered by that confirmation and still await the owner's.
+
 ### Added — Exports carry restore findings and every outcome (Phase D, 2026-12-17)
 
 The owner asked to *"Starte Phase D"* and chose: core scope (exports and the record, no map layer
@@ -284,7 +292,7 @@ Implemented under the owner's decisions of 2026-12-10 on `docs/domain/decision-m
 
 - **Brandenburg and Sachsen as a whole, with every Landkreis as a sector view** (ADR-0012; set by
   the project owner on 2026-10-10 — "add Saxony and Brandenburg as a whole, keep the small sector
-  view" — and implemented under that instruction, **pending the owner's confirmation in review**;
+  view" — and implemented under that instruction, **confirmed by the owner on 2026-12-18**;
   the plan, assumptions, unknowns and risks are in `docs/product/roadmap-planning-tool.md`):
   - a `region` table (migration `0010`): Land › Landkreis › fixture, with AGS, parent, VG25
     boundary and cell count; `uckermark-12073` becomes a Landkreis of `brandenburg-12`, existing
