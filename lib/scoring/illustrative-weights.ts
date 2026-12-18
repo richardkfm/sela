@@ -18,6 +18,7 @@
 // show ILLUSTRATIVE_MARKER alongside it.
 
 import { IRRADIATION_BOUNDS, PROTECTION_EXCLUSION_SHARE, landCoverTier, type LandCoverTier } from "./pv-rules";
+import { AGRIPV_FARMLAND, farmlandIsAgripvLand } from "./agripv-rules";
 import type { Normalize } from "./suitability";
 import type { AggregatedOutcome } from "./outcomes";
 import type { CategoryClass, CriterionValue, OutcomeDimension, Scenario } from "./types";
@@ -91,6 +92,15 @@ export const illustrativeNormalize: Normalize = (value, definition) => {
   }
   if (definition.id === "pv_land_cover") {
     return { normalizedScore: 0, violatesConstraint: false, categoryClass: TIER_CLASS[landCoverTier(value.value).tier] };
+  }
+  if (definition.id === AGRIPV_FARMLAND) {
+    // agripv-v1 (decision-memo-agripv.md G3): farmland of the Feldblockkataster is
+    // where Agri-PV is defined; elsewhere it is not considered.
+    return {
+      normalizedScore: 0,
+      violatesConstraint: false,
+      categoryClass: farmlandIsAgripvLand(value.value) ? "unrestricted" : "not_considered",
+    };
   }
   const bounds = BOUNDS[definition.id] ?? { min: 0, max: 1 };
   const span = bounds.max - bounds.min;

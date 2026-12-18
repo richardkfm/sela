@@ -151,6 +151,19 @@ the collection level) or as CSV (one row per cell, units in the column names, ev
 sources). §7's binding rule applies to files as to cards: an export that cannot cite itself does
 not render.
 
+*Amended 2026-12-17 (roadmap-agripv-restore.md Phase D).* The files carry what the screens show:
+
+- **Restore findings** as one column per option, `renaturierung_<option>`, in catalogue order, in
+  the screen's words (*Voraussetzung liegt vor*, *trifft nicht zu*, *nicht geprüft*). Never ranked.
+- **Outcomes** under every scenario: in GeoJSON as `ergebnisse` per cell; as CSV in a separate
+  long file, *Ergebnisse als CSV*, one row per cell, scenario (restore: option) and metric, with
+  value, range ends, unit, confidence and method version. A range a method does not give is empty,
+  never 0. *Noch nicht modelliert* and *trifft nicht zu* are rows with their status (and the
+  screen's reason), so a file never reads as more complete than the screen.
+- **Citation per row** in that long file: the notices of the sources its value is computed from
+  (the method's input criteria on that cell), not every source of the site. Same rule, at the
+  precision of the row; it also keeps a 100-cell file to a few megabytes.
+
 ### 4.3 Validation — measured, not asserted
 
 The palette was checked with the data-visualisation validator across all pairs, in both modes:

@@ -45,6 +45,13 @@ export interface LandConfig {
    * statement about the land (roadmap-planning-tool.md R2).
    */
   readonly outcomeSources: { readonly peat: boolean; readonly water: boolean; readonly habitat: boolean };
+  /**
+   * Whether Agri-PV has its own land class here (agripv-v1,
+   * docs/domain/decision-memo-agripv.md): the Land publishes a
+   * Feldblockkataster, Agrarantrag and Bodenschätzung sela has confirmed.
+   * Elsewhere Agri-PV is classified like ground-mounted PV, and screens say so.
+   */
+  readonly agripvLandClass: boolean;
 }
 
 export const LAENDER: Readonly<Record<string, LandConfig>> = {
@@ -57,6 +64,7 @@ export const LAENDER: Readonly<Record<string, LandConfig>> = {
     protectionAuthorityDe: "LfU Brandenburg",
     searchExampleDe: "Prenzlau",
     outcomeSources: { peat: true, water: true, habitat: true },
+    agripvLandClass: true,
   },
   "14": {
     ags: "14",
@@ -69,6 +77,7 @@ export const LAENDER: Readonly<Record<string, LandConfig>> = {
     // docs/product/roadmap-planning-tool.md A4: no Saxon or national source has
     // passed the licence gate for these yet (sources.md §2.14).
     outcomeSources: { peat: false, water: false, habitat: false },
+    agripvLandClass: false,
   },
 };
 

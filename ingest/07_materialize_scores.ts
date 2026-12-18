@@ -42,9 +42,20 @@ import { getPool } from "../lib/db/client";
 import { listCriterionDefinitions, listCriterionValuesForPilotRegion } from "../lib/db/queries/criteria";
 import { replaceOutcomesForPilotRegion, upsertOutcomeMethod, upsertOutcomeRow } from "../lib/db/queries/outcomes";
 import { listSpatialUnitIds } from "../lib/db/queries/spatial-units";
+import { replaceRestoreOptionUnitsForPilotRegion, upsertRestoreOptions, type RestoreOptionUnitWrite } from "../lib/db/queries/restore-options";
+import {
+  RESTORE_CATALOGUE_VERSION,
+  RESTORE_OPTIONS,
+  RESTORE_OPTION_CRITERIA,
+  findRestoreOptions,
+  restoreContextOf,
+} from "../lib/scoring/restore/options";
 import { listCriterionValuesForUnits } from "../lib/db/queries/unit-set";
 import { replaceVerdictsForPilotRegion } from "../lib/db/queries/verdicts";
 import { listProtectionOverlapsForPilotRegion } from "../lib/db/queries/protection";
+import { listAgripvFactsForUnits, listLrtHabitatsForPilotRegion } from "../lib/db/queries/agripv";
+import { agripvClassValues, agripvFlags, type AgripvCellFact } from "../lib/scoring/agripv-rules";
+import type { HabitatOverlap } from "../lib/scoring/habitat";
 import { protectionFlags, type ProtectionOverlap } from "../lib/scoring/protection-flags";
 import { CURRENT_METHOD_VERSION } from "../lib/scoring/method-version";
 import { CITED_OUTCOME_METHODS, methodOutcomeRows, type OutcomeRowWithInputs } from "../lib/scoring/nature";
@@ -52,7 +63,7 @@ import { computeOutcomeRow } from "../lib/scoring/outcomes";
 import { LIMITING_MIN_GAP } from "../lib/scoring/pv-rules";
 import { computeLimitingReference, computeSuitability, type LimitingReference } from "../lib/scoring/suitability";
 import { OUTCOME_DIMENSIONS, SCENARIOS, SelaScoringError, TECHNOLOGIES } from "../lib/scoring/types";
-import type { CriterionValue, SuitabilityVerdict, Technology } from "../lib/scoring/types";
+import type { CriterionValue, RestoreOptionId, SuitabilityVerdict, Technology } from "../lib/scoring/types";
 import {
   ILLUSTRATIVE_SUITABILITY_THRESHOLD,
   illustrativeNormalize,
@@ -123,10 +134,60 @@ function groupByUnit(values: readonly CriterionValue[]): Map<string, CriterionVa
   return byUnit;
 }
 
+/**
+ * The restoration options each cell's land type allows (ADR-0013 §3): one
+ * finding per cell and catalogue option, replacing the region's previous run.
+ * Returns, per cell with at least one, the options that apply — what the cited
+ * methods write restore rows for. One array per distinct combination is
+ * shared, so a Land's million cells cost a map entry each.
+ */
+async function materializeRestoreOptions(
+  pilotRegion: string,
+  unitIds: readonly string[],
+): Promise<Map<string, readonly RestoreOptionId[]>> {
+  await upsertRestoreOptions(RESTORE_OPTIONS, RESTORE_CATALOGUE_VERSION);
+  const context = restoreContextOf(pilotRegion);
+  const applying = new Map<string, readonly RestoreOptionId[]>();
+  const interned = new Map<string, readonly RestoreOptionId[]>();
+  const counts = new Map<string, number>();
+  async function* findings(): AsyncGenerator<RestoreOptionUnitWrite> {
+    for (const chunk of chunks(unitIds, CHUNK_UNITS)) {
+      const valuesByUnit = groupByUnit(await listCriterionValuesForUnits(chunk, RESTORE_OPTION_CRITERIA));
+      for (const spatialUnitId of chunk) {
+        const ids: RestoreOptionId[] = [];
+        for (const { option, finding } of findRestoreOptions(valuesByUnit.get(spatialUnitId) ?? [], context)) {
+          const countKey = `${option.id}/${finding.status}`;
+          counts.set(countKey, (counts.get(countKey) ?? 0) + 1);
+          if (finding.status === "applies") ids.push(option.id);
+          yield {
+            spatialUnitId,
+            optionId: option.id,
+            status: finding.status,
+            criterionValueIds: finding.inputs.map((v) => {
+              if (v.id === undefined) throw new Error(`criterion value ${v.criterionId} for ${spatialUnitId} has no id`);
+              return v.id;
+            }),
+          };
+        }
+        if (ids.length > 0) {
+          const key = ids.join(",");
+          if (!interned.has(key)) interned.set(key, ids);
+          applying.set(spatialUnitId, interned.get(key)!);
+        }
+      }
+    }
+  }
+  const written = await replaceRestoreOptionUnitsForPilotRegion(pilotRegion, RESTORE_CATALOGUE_VERSION, findings());
+  const summary = [...counts].map(([k, n]) => `${k} ${n}`).join(", ");
+  console.log(`  ${RESTORE_CATALOGUE_VERSION}: ${written} findings (${summary})`);
+  return applying;
+}
+
 /** The cited outcome methods (ADR-0008): each method's rows replace its previous run in one transaction, chunk by chunk. */
 async function materializeCitedMethods(
   pilotRegion: string,
   unitIds: readonly string[],
+  restoreOptionsByUnit: ReadonlyMap<string, readonly RestoreOptionId[]>,
   only: ReadonlySet<string> | null,
 ): Promise<void> {
   for (const cited of CITED_OUTCOME_METHODS) {
@@ -137,7 +198,7 @@ async function materializeCitedMethods(
       for (const chunk of chunks(unitIds, CHUNK_UNITS)) {
         const values = await listCriterionValuesForUnits(chunk, cited.criteria);
         valueCount += values.length;
-        yield* methodOutcomeRows(cited, chunk, groupByUnit(values));
+        yield* methodOutcomeRows(cited, chunk, groupByUnit(values), restoreOptionsByUnit);
       }
     }
     const written = await replaceOutcomesForPilotRegion(pilotRegion, cited.method.methodVersion, rows());
@@ -195,10 +256,25 @@ async function main() {
     list.push(overlap);
     overlapsByUnit.set(overlap.spatialUnitId, list);
   }
-  const flagCount = (values: readonly CriterionValue[]): number | null => {
+  // Agri-PV adds its own Prüfhinweise (agripv-v1, lib/scoring/agripv-rules.ts),
+  // read from the cell's Agri-PV facts and its habitat types.
+  const lrtByUnit = new Map<string, HabitatOverlap[]>();
+  for (const habitat of await listLrtHabitatsForPilotRegion(pilotRegion)) {
+    const list = lrtByUnit.get(habitat.spatialUnitId) ?? [];
+    list.push(habitat);
+    lrtByUnit.set(habitat.spatialUnitId, list);
+  }
+  const flagCount = (
+    technology: Technology,
+    values: readonly CriterionValue[],
+    fact: AgripvCellFact | undefined,
+  ): number | null => {
     const strict = values.find((v) => v.criterionId === "pv_protection_status");
     if (!strict) return null;
-    return protectionFlags(overlapsByUnit.get(strict.spatialUnitId) ?? [], strict.value).length;
+    const overlaps = overlapsByUnit.get(strict.spatialUnitId) ?? [];
+    const pv = protectionFlags(overlaps, strict.value).length;
+    if (technology !== "agripv") return pv;
+    return pv + agripvFlags(fact ?? null, overlaps, lrtByUnit.get(strict.spatialUnitId) ?? []).length;
   };
 
   let skippedVerdicts = 0;
@@ -208,6 +284,7 @@ async function main() {
   async function* verdicts(): AsyncGenerator<SuitabilityVerdict> {
     for (const chunk of chunks(unitIds, CHUNK_UNITS)) {
       const valuesByUnit = groupByUnit(await listCriterionValuesForUnits(chunk, criterionIds));
+      const factByUnit = new Map((await listAgripvFactsForUnits(chunk)).map((f) => [f.spatialUnitId, f]));
       for (const spatialUnitId of chunk) {
         const values = valuesByUnit.get(spatialUnitId) ?? [];
 
@@ -216,14 +293,17 @@ async function main() {
             const verdict = computeSuitability({
               spatialUnitId,
               technology,
-              values,
+              // Agri-PV is classified on the Feldblock category where there is one (G3).
+              values: technology === "agripv" ? agripvClassValues(values) : values,
               definitions,
               normalize: illustrativeNormalize,
               suitabilityThreshold: ILLUSTRATIVE_SUITABILITY_THRESHOLD,
               methodVersion: CURRENT_METHOD_VERSION,
               limitingReference: limitingReference?.get(technology),
             });
-            yield technology === "wind" ? verdict : { ...verdict, protectionFlagCount: flagCount(values) };
+            yield technology === "wind"
+              ? verdict
+              : { ...verdict, protectionFlagCount: flagCount(technology, values, factByUnit.get(spatialUnitId)) };
           } catch (err) {
             if (err instanceof SelaScoringError) {
               // No scoreable criterion values for this unit/technology yet —
@@ -265,8 +345,13 @@ async function main() {
     );
   }
   overlapsByUnit.clear();
+  lrtByUnit.clear();
   if (steps.has("outcomes") && outcomes === "methods") {
-    await materializeCitedMethods(pilotRegion, unitIds, methods);
+    // The restoration options are found again even when --methods names a
+    // single method: the restore rows of every cited method are written per
+    // applicable option (ADR-0013), and the finding is cheap next to the rows.
+    const restoreOptionsByUnit = await materializeRestoreOptions(pilotRegion, unitIds);
+    await materializeCitedMethods(pilotRegion, unitIds, restoreOptionsByUnit, methods);
   }
   if (!steps.has("overview")) return;
 

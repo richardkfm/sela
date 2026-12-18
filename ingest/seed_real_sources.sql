@@ -74,7 +74,7 @@ INSERT INTO source (
     DATE '2026-09-23',
     'dl-de/by-2-0',
     true,
-    'https://daten.gdz.bkg.bund.de/produkte/dgm/dgm200/aktuell/dgm200.utm32s.geotiff.zip',
+    'https://daten.gdz.bkg.bund.de/produkte/dgm/dgm200/2020/dgm200.utm32s.geotiff.zip',
     -- From dgm200.pdf §"Nutzungsbestimmungen und Quellenvermerk" inside the
     -- archive (Stand 17.03.2021), which names dl-de/by-2-0 — the archive also
     -- ships an older geonutzv.pdf (2017); the dated documentation governs.
@@ -151,8 +151,8 @@ INSERT INTO source (
     'lfu-bb-biotopkataster',
     'Kartierung von Biotopen, gesetzlich geschützten Biotopen (§ 30 BNatSchG i. V. m. § 18 BbgNatSchAG) und FFH-Lebensraumtypen im Land Brandenburg (Biotopkataster, BBK)',
     'Landesamt für Umwelt Brandenburg (LfU); Bereitstellung: LGB',
-    'BBK-Gesamtdatenbestand, Stand 16.09.2026 (Archiv vom 07.10.2026; zuvor Stand 20.04.2026); Einsatzmaßstab 1:10 000 – 1:50 000',
-    DATE '2026-10-10',
+    'BBK-Gesamtdatenbestand, Stand 16.09.2026 (doku_bbk_20260916); Einsatzmaßstab 1:10 000 – 1:50 000',
+    DATE '2026-12-10',
     'dl-de/by-2-0',
     true,
     'https://data.geobasis-bb.de/geofachdaten/Natur_und_Landschaft/Biotope_und_Lebensraumtypen/biotope_lrt.zip',
@@ -163,6 +163,142 @@ INSERT INTO source (
     -- the documentation's example does, under the licence the metadata states,
     -- until LfU answers which one governs.
     '© Landesamt für Umwelt Brandenburg <Jahr>, Biotopkataster Brandenburg, https://lfu.brandenburg.de, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  -- Phase B (docs/domain/decision-memo-agripv.md, decided 2026-12-10). The
+  -- three agricultural datasets ask for the same form "© <Ministerium>,
+  -- dl_de/by-2-0, Daten geändert" (their documentation §5); sela changes them
+  -- (cut to cells, aggregated). The notice below leaves the change out because
+  -- change_notice_required makes every screen append "(Daten verändert)", as
+  -- for the other sources; written twice it read as a mistake.
+  (
+    'mleuv-bb-dfbk',
+    'Digitales Feldblockkataster des Landes Brandenburg (DFBK) — Feldblöcke (landwirtschaftliche Referenzparzellen)',
+    'Ministerium für Land- und Ernährungswirtschaft, Umwelt und Verbraucherschutz Brandenburg (MLEUV); Bereitstellung: LGB',
+    'Fachliche Gültigkeit 2027, Pflegestand 07.12.2026; GIS-Auflösung 2,4 m',
+    DATE '2026-12-10',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/dfbk.zip',
+    '© MLEUV, dl-de/by-2-0 (Digitales Feldblockkataster Brandenburg 2027)',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'mleuv-bb-antragsdaten',
+    'Anonymisierte GIS-InVeKoS-Antragsdaten „gemeldet“ des Landes Brandenburg (Agrarantrag)',
+    'Ministerium für Land- und Ernährungswirtschaft, Umwelt und Verbraucherschutz Brandenburg (MLEUV); Bereitstellung: LGB',
+    'Antragsjahr 2026, Pflegestand 07.10.2026; vom Antragsteller gemeldet, nicht verwaltungsseitig festgestellt',
+    DATE '2026-12-10',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/antrag.zip',
+    '© MLEUV, dl-de/by-2-0 (Agrarantragsdaten Brandenburg 2026, anonymisiert)',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'mluk-bb-gloez2-moor',
+    'Förderkulisse GLÖZ 2 Moor (Gebietskulisse nach § 11 GAP-Konditionalitäten-Verordnung) des Landes Brandenburg',
+    'Ministerium für Landwirtschaft, Umwelt und Klimaschutz Brandenburg (MLUK, heute MLEUV); Grundlage: LBGR; Bereitstellung: LGB',
+    'Stand 01.09.2022, Förderperiode 2023–2027; Erfassungsmaßstab 1:5 000 – 1:25 000',
+    DATE '2026-12-10',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Landwirtschaft/gloez2_moor.zip',
+    '© MLUK, dl-de/by-2-0 (Förderkulisse GLÖZ 2 Moor Brandenburg)',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'lgb-bb-alkis-bodenschaetzung',
+    'Amtliches Liegenschaftskatasterinformationssystem (ALKIS), Flächen der Bodenschätzung (AX_Bodenschaetzung), Bestandsdatenauszug ohne Eigentümer',
+    'Landesvermessung und Geobasisinformation Brandenburg (LGB)',
+    'Stichtag 01.10.2026 (vierteljährlich), NAS je Landkreis',
+    DATE '2026-12-10',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geobasis/daten/alkis/Vektordaten/nas/',
+    -- LGB AGNB Nr. 6.1 gives the notice; Nr. 2.4 asks that a derived
+    -- presentation say it is no official extract — the interface says so
+    -- wherever the Ackerzahl is shown (lib/scoring/agripv-rules.ts).
+    '© GeoBasis-DE/LGB <Jahr>, dl-de/by-2-0 (ALKIS, Bodenschätzung) — kein amtlicher Nachweis aus dem Liegenschaftskataster',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  -- Phase C2 (docs/domain/decision-memo-restore-options.md, decided 2026-12-14;
+  -- sources through the gate per decision-memo-restore.md R7, 2026-12-10). Both
+  -- archives' documentation asks for "Daten des Landesamtes für Umwelt
+  -- Brandenburg" or "Daten LfU BB" together with the Stand der Daten.
+  (
+    'lfu-bb-uesg',
+    'Festgesetzte Überschwemmungsgebiete (§ 100 BbgWG) im Land Brandenburg',
+    'Landesamt für Umwelt Brandenburg (LfU); Bereitstellung: LGB',
+    'Fachlicher Stand August 2024 (Dokumentation 29.10.2024); Zielmaßstab 1:2 500; nur bereits festgesetzte Gebiete',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Wasser/Hochwasser/uesg.zip',
+    'Daten des Landesamtes für Umwelt Brandenburg, Festgesetzte Überschwemmungsgebiete, Stand August 2024, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'lfu-bb-auenboeden',
+    'Ausprägung ausgewählter Funktionen von Böden in der Aue innerhalb der Kulisse der Hochwasserrisikogebiete (Brandenburg)',
+    'Landesamt für Umwelt Brandenburg (LfU); Bereitstellung: LGB',
+    'Fachlicher Stand 18.01.2019 (Dokumentation 22.03.2024); Kulisse: Hochwasserrisikogebiete 2019, „nur eine Teilsicht“ der Auenböden',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Boden/auenboeden.zip',
+    'Daten des Landesamtes für Umwelt Brandenburg, Böden in der Aue, Stand 18.01.2019, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  -- Phase C4 (decision-memo-restore.md R1–R3, R7, decided 2026-12-10; built on
+  -- the owner's instruction of 2026-12-14). Each notice as its publisher asks:
+  -- the LfU archive documentation, the LBGR service and metadata records (the
+  -- erosion classes are resampled to 10 m, so a change notice is due; the
+  -- screens append it from change_notice_required, so it is not in the text),
+  -- and the LFB metadata record's Quellenvermerk.
+  (
+    'lfu-bb-moor-bfap',
+    'Moorböden mit besonderer Funktionsausprägung aus Sicht des Bodenschutzes im Land Brandenburg',
+    'Landesamt für Umwelt Brandenburg (LfU); Bereitstellung: LGB',
+    'Fachlicher Stand 18.03.2022 (Dokumentation 04.04.2022); Teilmenge der Moorbodenkarte; Einsatzmaßstab 1:500 bis 1:3 000 000',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://data.geobasis-bb.de/geofachdaten/Boden/moor_bfap.zip',
+    'Daten des Landesamtes für Umwelt Brandenburg, Moorböden mit besonderer Funktionsausprägung, Stand 18.03.2022, dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'lbgr-bb-erosion',
+    'Bodenerosionsgefährdung Brandenburg: Gefährdungsstufen Wassererosion (RxKxSxL) und Winderosion (INSPIRE-WCS)',
+    'Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg (LBGR)',
+    'Metadaten 2023-10-11; Wasser 5 m (DIN 19708), Wind 2 m (DIN 19706, Funk et al. 2023); von sela mit 10 m abgetastet',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://inspire.brandenburg.de/services/so_boerosion_wcs',
+    '© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg (LBGR), dl-de/by-2-0',
+    'https://www.govdata.de/dl-de/by-2-0',
+    true
+  ),
+  (
+    'lfb-bb-waldflaechen',
+    'Forstgrunddaten des Landes Brandenburg: Waldflächen (INSPIRE Existing Land Use)',
+    'Landesbetrieb Forst Brandenburg (LFB)',
+    'Datei vom 12.02.2026, Metadaten 28.10.2026; Maßstab 1:5 000; Waldflächen nach § 2 LWaldG und sonstige Betriebsflächen, nicht getrennt',
+    DATE '2026-12-14',
+    'dl-de/by-2-0',
+    true,
+    'https://www.brandenburg-forst.de/inspire/dls/ifgk_wld/ifgk_wld_25833.gml',
+    'Landesbetrieb Forst Brandenburg, Forstgrunddaten: Waldflächen, dl-de/by-2-0',
     'https://www.govdata.de/dl-de/by-2-0',
     true
   )

@@ -23,7 +23,8 @@ import { CITED_OUTCOME_METHODS } from "@/lib/scoring/nature";
 import { DIMENSION_LABEL_DE, describeOutcomeCell, type OutcomeCell } from "@/lib/scoring/outcome-display";
 import { irradiationNationalPositionDe } from "@/lib/scoring/pv-rules";
 import { HABITAT_CAVEAT_DE } from "@/lib/scoring/habitat";
-import { SCENARIOS, TECHNOLOGIES, type Scenario } from "@/lib/scoring/types";
+import { inCatalogueOrder, RESTORE_OPTION_BY_ID } from "@/lib/scoring/restore/options";
+import { SCENARIOS, TECHNOLOGIES, type RestoreOptionId, type Scenario } from "@/lib/scoring/types";
 import { MAX_SIDE_BY_SIDE, parseIds } from "@/lib/search/group";
 import { loadUnitSet, sourcesUsed, type UnitReading } from "@/lib/site/unit-set";
 
@@ -69,7 +70,17 @@ export default async function CompareCellsPage({ searchParams }: { searchParams:
   const regionKind = first ? pilotRegionInfo(first.unit.pilotRegion).kind : "fixture";
   const crumbs = first ? await regionCrumbs(first.unit.pilotRegion, { municipality: first.municipality }) : [];
   const idList = set.units.map((u) => u.unit.id).join(",");
-  const scenarioLabel = scenarioTokens[scenarioToTokenKey[scenario]].labelDe;
+  // ADR-0013 §5: under restore, one entry per option that applies on any of the cells.
+  const restoreOptions = inCatalogueOrder(set.restoreFindings.filter((f) => f.status === "applies").map((f) => f.optionId));
+  const requestedOption = typeof query.option === "string" ? query.option : null;
+  const option: RestoreOptionId | null =
+    scenario !== "restore" || restoreOptions.length === 0
+      ? null
+      : (restoreOptions.find((o) => o === requestedOption) ?? restoreOptions[0]!);
+  const optionLabel = (o: RestoreOptionId) => RESTORE_OPTION_BY_ID.get(o)?.nameDe ?? o;
+  const scenarioLabel =
+    scenarioTokens[scenarioToTokenKey[scenario]].labelDe + (option ? ` · ${optionLabel(option)}` : "");
+  const findingFor = (unitId: string) => set.restoreFindings.find((f) => f.spatialUnitId === unitId && f.optionId === option);
 
   const metricRows = CITED_OUTCOME_METHODS.flatMap((cited) =>
     cited.method.metrics.map((info) => ({
@@ -79,8 +90,23 @@ export default async function CompareCellsPage({ searchParams }: { searchParams:
       cells: set.units.map((reading) => {
         const of = (s: Scenario) =>
           set.outcomes.find(
-            (o) => o.spatialUnitId === reading.unit.id && o.methodVersion === cited.method.methodVersion && o.metric === info.metric && o.scenario === s,
+            (o) =>
+              o.spatialUnitId === reading.unit.id &&
+              o.methodVersion === cited.method.methodVersion &&
+              o.metric === info.metric &&
+              o.scenario === s &&
+              o.restoreOption === (s === "restore" ? option : null),
           );
+        // A cell where the chosen option's prerequisite is absent or unchecked has no rows for it.
+        if (scenario === "restore" && option === null && set.restoreFindings.some((f) => f.spatialUnitId === reading.unit.id)) {
+          return { kind: "not_applicable", reasonDe: "keine Renaturierungsoption für diese Zelle" } as const;
+        }
+        const finding = option ? findingFor(reading.unit.id) : undefined;
+        if (finding && finding.status !== "applies") {
+          return finding.status === "not_applicable"
+            ? ({ kind: "not_applicable", reasonDe: "Voraussetzung der Option liegt hier nicht vor" } as const)
+            : ({ kind: "not_applicable", reasonDe: "Voraussetzung der Option nicht geprüft" } as const);
+        }
         return describeOutcomeCell(of(scenario), scenario === "status_quo" ? undefined : of("status_quo"), info);
       }),
     })),
@@ -114,17 +140,27 @@ export default async function CompareCellsPage({ searchParams }: { searchParams:
 
       <nav aria-label="Szenario wählen" className="no-print">
         <ul className="explorer-views" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {SCENARIOS.map((s) => (
-            <li key={s}>
-              <Link
-                className={`btn btn-small${s === scenario ? " btn-primary" : ""}`}
-                aria-current={s === scenario ? "page" : undefined}
-                href={`/compare?ids=${idList}&scenario=${s}`}
-              >
-                {scenarioTokens[scenarioToTokenKey[s]].labelDe}
-              </Link>
-            </li>
-          ))}
+          {SCENARIOS.flatMap((s) => {
+            const entries: { key: string; option: RestoreOptionId | null }[] =
+              s === "restore" && restoreOptions.length > 0
+                ? restoreOptions.map((o) => ({ key: `${s}:${o}`, option: o }))
+                : [{ key: s, option: null }];
+            return entries.map((entry) => {
+              const current = s === scenario && entry.option === option;
+              return (
+                <li key={entry.key}>
+                  <Link
+                    className={`btn btn-small${current ? " btn-primary" : ""}`}
+                    aria-current={current ? "page" : undefined}
+                    href={`/compare?ids=${idList}&scenario=${s}${entry.option ? `&option=${entry.option}` : ""}`}
+                  >
+                    {scenarioTokens[scenarioToTokenKey[s]].labelDe}
+                    {entry.option && ` · ${optionLabel(entry.option)}`}
+                  </Link>
+                </li>
+              );
+            });
+          })}
           <li>
             <PrintButton />
           </li>
@@ -174,6 +210,22 @@ export default async function CompareCellsPage({ searchParams }: { searchParams:
                     <ul style={{ margin: 0, paddingLeft: "1rem" }}>
                       {u.flags.map((f) => (
                         <li key={`${f.category}/${f.areaCode}/${f.name}`}>{f.shortDe}</li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Prüfhinweise · nur Agri-PV</th>
+              {set.units.map((u) => (
+                <td key={u.unit.id}>
+                  {u.agripvFlags.length === 0 ? (
+                    <span className="muted">keine</span>
+                  ) : (
+                    <ul style={{ margin: 0, paddingLeft: "1rem" }}>
+                      {u.agripvFlags.map((f) => (
+                        <li key={f.kind}>{f.shortDe}</li>
                       ))}
                     </ul>
                   )}

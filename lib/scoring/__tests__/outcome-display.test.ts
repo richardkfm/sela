@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
+import {
+  AFFORESTATION_CARBON_METHOD_VERSION,
+  MINERAL_SOIL_CARBON_METHOD_VERSION,
+  RESTORE_LANDUSE_METHOD_VERSION,
+} from "../restore/outcomes";
 import { test } from "node:test";
 import { PV_YIELD_METHOD_VERSION } from "../energy/pv-yield";
+import { AGRIPV_YIELD_METHOD_VERSION } from "../energy/agripv-yield";
+import { AGRIPV_LANDUSE_METHOD_VERSION } from "../land-use/agripv-din-spec";
 
 import {
   buildComparisonLines,
+  columnKey,
+  comparisonColumns,
+  restoreOptionsIn,
   comparisonMethodVersions,
   describeOutcomeCell,
   formatOutcomeNumber,
+  formatOutcomeRange,
 } from "../outcome-display";
 import { PEAT_CLIMATE_METHOD, PEAT_CLIMATE_METHOD_VERSION } from "../nature/peat-climate";
 import { WATER_METHOD_VERSION } from "../nature/water";
@@ -30,6 +41,7 @@ function row(partial: Partial<OutcomeRow> & Pick<OutcomeRow, "scenario">): Outco
     status: "not_modelled",
     methodVersion: PEAT_CLIMATE_METHOD_VERSION,
     ...partial,
+    restoreOption: partial.restoreOption ?? null,
   };
 }
 
@@ -104,15 +116,20 @@ test("the comparison reads the illustrative version and every cited method", () 
   assert.deepEqual(comparisonMethodVersions("0.2.1-dev"), [
     "0.2.1-dev",
     PV_YIELD_METHOD_VERSION,
+    AGRIPV_YIELD_METHOD_VERSION,
+    AGRIPV_LANDUSE_METHOD_VERSION,
     PEAT_CLIMATE_METHOD_VERSION,
     WATER_METHOD_VERSION,
+    MINERAL_SOIL_CARBON_METHOD_VERSION,
+    AFFORESTATION_CARBON_METHOD_VERSION,
+    RESTORE_LANDUSE_METHOD_VERSION,
   ]);
 });
 
 test("every dimension appears once even with no rows, every cell not modelled", () => {
   const lines = buildComparisonLines([]);
   assert.deepEqual(lines.map((l) => l.dimension), [...OUTCOME_DIMENSIONS]);
-  for (const line of lines) for (const s of SCENARIOS) assert.equal(line.cells[s].kind, "not_modelled");
+  for (const line of lines) for (const s of SCENARIOS) assert.equal(line.cells[s]!.kind, "not_modelled");
 });
 
 test("cited rows replace the illustrative placeholder of their dimension and appear metric by metric", () => {
@@ -129,6 +146,32 @@ test("cited rows replace the illustrative placeholder of their dimension and app
   const energy = lines.filter((l) => l.dimension === "energy");
   assert.equal(energy.length, 1);
   assert.equal(energy[0]!.metricLabelDe, null);
-  assert.equal(energy[0]!.cells.status_quo.kind, "value");
-  assert.equal(energy[0]!.cells.preserve.kind, "not_modelled");
+  assert.equal(energy[0]!.cells.status_quo!.kind, "value");
+  assert.equal(energy[0]!.cells.preserve!.kind, "not_modelled");
+});
+
+test("restore becomes one column per option, in catalogue order, each with its own delta (ADR-0013 §5)", () => {
+  const baseline = modelled("status_quo", 37.15, [28.34, 46.52]);
+  const rewetted = { ...modelled("restore", 10.78, [-2.09, 39.55]), restoreOption: "peat_rewetting" as const };
+  assert.deepEqual(restoreOptionsIn([baseline, rewetted]), ["peat_rewetting"]);
+  const columns = comparisonColumns(["peat_rewetting"]);
+  assert.deepEqual(columns.map((c) => c.key), [...SCENARIOS.filter((s) => s !== "restore"), "restore:peat_rewetting"]);
+  const [line] = buildComparisonLines([baseline, rewetted]).filter((l) => l.metric === "peat_ghg_balance");
+  const cell = line!.cells["restore:peat_rewetting"]!;
+  assert.equal(cell.kind, "value");
+  assert.ok(cell.kind === "value" && cell.deltaText?.startsWith("Δ der Mittelwerte"));
+  assert.equal(line!.cells.restore, undefined);
+});
+
+test("without options restore stays one column (the fixture, or no option on the cell)", () => {
+  assert.deepEqual(comparisonColumns([]).map((c) => c.key), [...SCENARIOS]);
+  assert.equal(columnKey("restore", null), "restore");
+});
+
+test("a range that crosses zero reads with one precision and a sign on the upper end (C4 dead wood)", () => {
+  const u = "t CO₂-Äq./ha·a";
+  assert.equal(formatOutcomeRange(-0.9026, 0.0739, u), "−0,90 bis +0,07");
+  assert.equal(formatOutcomeRange(-17.24, -6.38, u), "−17 bis −6,4");
+  assert.equal(formatOutcomeRange(-4.257, -4.257, u), null);
+  assert.equal(formatOutcomeRange(-12, 3, "MWh/ha·a"), "−12 bis +3");
 });

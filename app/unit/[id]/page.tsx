@@ -20,6 +20,9 @@ import {
 import { listHabitatOverlapsForUnits, regionHasHabitatData } from "@/lib/db/queries/habitat";
 import { listProtectionOverlapsForUnit } from "@/lib/db/queries/protection";
 import { HabitatFacts } from "@/components/HabitatFacts";
+import { AgripvFacts } from "@/components/AgripvFacts";
+import { getAgripvFact, listCropOverlapsForUnits, listFieldBlocksForUnits } from "@/lib/db/queries/agripv";
+import { agripvFlags, cropFacts } from "@/lib/scoring/agripv-rules";
 import { habitatFacts } from "@/lib/scoring/habitat";
 import { formatShareDe, protectionFlags, type ProtectionFlag } from "@/lib/scoring/protection-flags";
 import {
@@ -35,6 +38,8 @@ import {
   VERDICT_LABEL_DE,
   isClassified,
   isMeasuredOnly,
+  readFarmland,
+  readLandClass,
   readLandCover,
   type LandCoverReading,
 } from "@/lib/scoring/verdict-text";
@@ -129,11 +134,14 @@ function VerdictRow({
 function CriterionClasses({
   values,
   landCover,
+  farmland,
   strictShare,
   flagCount,
 }: {
   values: readonly CriterionValue[];
   landCover: LandCoverReading | null;
+  /** Agri-PV's own land class (agripv-v1), where the Land has a Feldblockkataster. */
+  farmland: LandCoverReading | null;
   strictShare: number | undefined;
   flagCount: number;
 }) {
@@ -156,11 +164,21 @@ function CriterionClasses({
             (flagCount > 0 ? `${flagCount} Prüfhinweis${flagCount === 1 ? "" : "e"} unten.` : "Keine Prüfhinweise."),
     },
     {
-      label: "Bodenbedeckung",
+      label: farmland ? "Bodenbedeckung (Freiflächen-PV)" : "Bodenbedeckung",
       href: "/criterion/pv_land_cover",
       value: landCover ? landCover.classLabelDe : "kein Wert",
       note: landCover ? `${landCover.classDe} – ${landCover.reasonDe}` : "",
     },
+    ...(farmland
+      ? [
+          {
+            label: "Feldblock (Agri-PV)",
+            href: "/criterion/agripv_farmland",
+            value: farmland.classLabelDe,
+            note: `${farmland.classDe} – ${farmland.reasonDe}`,
+          },
+        ]
+      : []),
     {
       label: "Globalstrahlung",
       href: "/criterion/pv_irradiation_annual",
@@ -183,7 +201,9 @@ function CriterionClasses({
       </h2>
       <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "0.85rem" }}>
         Jedes Kriterium für sich, nicht zu einer Punktzahl verrechnet. Die Einordnung oben folgt aus Schutzgebiet und
-        Bodenbedeckung.
+        {farmland
+          ? " Bodenbedeckung (Freiflächen-PV) bzw. Feldblock (Agri-PV). Schutzgebiete, Globalstrahlung und Neigung gelten für beide."
+          : " Bodenbedeckung – für Freiflächen- und Agri-PV gleich, weil hier kein Feldblockkataster vorliegt."}
       </p>
       <div style={{ overflowX: "auto" }}>
         <table style={{ borderCollapse: "collapse", width: "100%", fontSize: "0.9rem" }}>
@@ -265,14 +285,24 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ id:
   const unit = await getSpatialUnitById(id);
   if (!unit) notFound();
 
-  const [verdicts, values, overlaps, habitat, hasHabitatData, habitatSource] = await Promise.all([
+  const [verdicts, values, overlaps, habitat, hasHabitatData, habitatSource, agripvFact, fieldBlocks, cropRows] = await Promise.all([
     listVerdictsForUnit(id, CURRENT_METHOD_VERSION),
     listCriterionValuesForUnit(id),
     listProtectionOverlapsForUnit(id),
     listHabitatOverlapsForUnits([id]),
     regionHasHabitatData(unit.pilotRegion),
     getSource("lfu-bb-biotopkataster"),
+    getAgripvFact(id),
+    listFieldBlocksForUnits([id]),
+    listCropOverlapsForUnits([id]),
   ]);
+  // Agri-PV (agripv-v1): its own land class, Prüfhinweise and facts, with their sources.
+  const farmlandValue = values.find((v) => v.criterionId === "agripv_farmland");
+  const farmland = farmlandValue ? readFarmland(farmlandValue.value) : null;
+  const agripvSourceIds = ["mleuv-bb-dfbk", "mleuv-bb-antragsdaten", "mluk-bb-gloez2-moor", "lgb-bb-alkis-bodenschaetzung"];
+  const agripvSources = new Map(
+    (await Promise.all(agripvSourceIds.map((sid) => getSource(sid)))).flatMap((row, i) => (row ? [[agripvSourceIds[i]!, row] as const] : [])),
+  );
   const reasons = new Map(
     await Promise.all(
       verdicts.map(async (v) => {
@@ -285,6 +315,7 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ id:
   const landCover = landCoverValue ? readLandCover(landCoverValue.value) : null;
   const strictShare = values.find((v) => v.criterionId === "pv_protection_status")?.value;
   const flags = strictShare === undefined ? null : protectionFlags(overlaps, strictShare);
+  const agripvFlagList = agripvFlags(agripvFact, overlaps, habitat);
   const region = pilotRegionInfo(unit.pilotRegion);
   const municipality = (await municipalitiesForUnits([id])).get(id) ?? null;
   const crumbs = await regionCrumbs(unit.pilotRegion, { municipality, unitId: id });
@@ -324,7 +355,7 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ id:
               key={verdict.technology}
               verdict={verdict}
               reason={reasons.get(verdict.technology) ?? null}
-              landCover={landCover}
+              landCover={readLandClass(verdict.technology, values)}
             />
           ))
         )}
@@ -344,10 +375,26 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ id:
       )}
 
       {region.kind === "real" && verdicts.some((v) => isClassified(v.verdict)) && (
-        <CriterionClasses values={values} landCover={landCover} strictShare={strictShare} flagCount={flags?.length ?? 0} />
+        <CriterionClasses
+          values={values}
+          landCover={landCover}
+          farmland={farmland}
+          strictShare={strictShare}
+          flagCount={flags?.length ?? 0}
+        />
       )}
 
       {flags && <ProtectionFlags flags={flags} source={flagSource} />}
+
+      {region.kind === "real" && (
+        <AgripvFacts
+          fact={agripvFact}
+          flags={agripvFlagList}
+          fieldBlocks={fieldBlocks}
+          crops={cropFacts(cropRows)}
+          sources={agripvSources}
+        />
+      )}
 
       {region.kind === "real" && (
         <HabitatFacts facts={habitatFacts(habitat)} source={habitatSource} hasData={hasHabitatData} />
@@ -390,6 +437,11 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ id:
                       {value.criterionId === "pv_irradiation_annual" && (
                         <span style={{ display: "block", color: "var(--text-secondary)", fontSize: "0.8rem" }}>
                           {irradiationNationalPositionDe(value.value)}
+                        </span>
+                      )}
+                      {value.criterionId === "agripv_farmland" && (
+                        <span style={{ display: "block", color: "var(--text-secondary)", fontSize: "0.8rem" }}>
+                          Einordnung Agri-PV: {readFarmland(value.value).classLabelDe}
                         </span>
                       )}
                       {value.criterionId === "pv_land_cover" && (

@@ -3,6 +3,8 @@
 // so it cannot drift from the scoring code in effect (roadmap §5.1). Phase
 // 3 (0.3.0) fixture data — see MethodNote.
 
+import { RESTORE_CATALOGUE_VERSION, RESTORE_OPTIONS } from "@/lib/scoring/restore/options";
+import { RestoreOptionDetails } from "@/components/RestoreOptionDetails";
 import Link from "next/link";
 import { MethodNote } from "@/components/MethodNote";
 import { PageShell } from "@/components/PageShell";
@@ -26,6 +28,7 @@ import {
   landCoverClassesOfTier,
   type LandCoverTier,
 } from "@/lib/scoring/pv-rules";
+import { AGRIPV_FARMLAND_MIN_SHARE, AGRIPV_RULES_VERSION, LAUB_CROP_TYPES, SHADE_RESPONSE_DE } from "@/lib/scoring/agripv-rules";
 
 // Reads live scored data — see app/(map)/page.tsx's dynamic export for why.
 export const dynamic = "force-dynamic";
@@ -110,6 +113,7 @@ export default async function MethodPage() {
       </table>
 
       <PvRulesSection />
+      <AgripvRulesSection />
 
       <section aria-labelledby="ergebnis-methoden" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
         <h2 id="ergebnis-methoden" style={{ fontSize: "1.2rem", fontWeight: 600, margin: "1rem 0 0" }}>
@@ -125,6 +129,8 @@ export default async function MethodPage() {
           <OutcomeMethodSection key={method.methodVersion} method={method} stored={storedByVersion.get(method.methodVersion)} />
         ))}
       </section>
+
+      <RestoreOptionsSection />
 
       <section aria-labelledby="naturkapital" style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.9rem" }}>
         <h2 id="naturkapital" style={{ fontSize: "1.2rem", fontWeight: 600, margin: "1rem 0 0" }}>
@@ -179,7 +185,7 @@ function PvRulesSection() {
   return (
     <section aria-labelledby="pv-regeln" style={{ display: "flex", flexDirection: "column", gap: "0.75rem", fontSize: "0.9rem" }}>
       <h2 id="pv-regeln" style={{ fontSize: "1.2rem", fontWeight: 600, margin: "1rem 0 0" }}>
-        Wie Flächen für Freiflächen- und Agri-PV eingeordnet werden
+        Wie Flächen für Freiflächen-PV eingeordnet werden
       </h2>
       <p style={{ color: "var(--text-secondary)", margin: 0 }}>
         Methode <code>real-pv-v1</code>, entschieden am 27. und 28.09.2026. Es gibt keine Punktzahl und kein
@@ -268,6 +274,105 @@ function PvRulesSection() {
           ))}
         </table>
       </div>
+    </section>
+  );
+}
+
+/**
+ * agripv-v1 (docs/domain/decision-memo-agripv.md, decided by the owner on
+ * 2026-12-10), rendered from lib/scoring/agripv-rules.ts.
+ */
+/** The restoration options of the catalogue and the rule each is listed by (ADR-0013). */
+function RestoreOptionsSection() {
+  return (
+    <section aria-labelledby="renaturierungsoptionen" style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.9rem" }}>
+      <h2 id="renaturierungsoptionen" style={{ fontSize: "1.2rem", fontWeight: 600, margin: "1rem 0 0" }}>
+        Renaturierung: welche Optionen, wo
+      </h2>
+      <p style={{ margin: 0 }}>
+        Das Szenario Renaturierung zeigt nebeneinander jede Option, deren Voraussetzung in einer Zelle vorliegt – in
+        fester Reihenfolge, nie nach Wirkung sortiert. sela wählt keine Option aus. Ob eine Option erlaubt, gefördert,
+        sinnvoll oder geplant ist, sagt sela nicht; die Regel prüft nur, ob die Bodenart oder Nutzung vorliegt, die sie
+        voraussetzt. Katalog <code>{RESTORE_CATALOGUE_VERSION}</code>:
+      </p>
+      <ol style={{ margin: 0, paddingLeft: "1.2rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+        {RESTORE_OPTIONS.map((option) => (
+          <li key={option.id}>
+            <strong>{option.nameDe}</strong> – Voraussetzung liegt vor, {option.appliesWhereDe} {option.descriptionDe}
+            <details>
+              <summary>Zielbild, Zeit bis zur Wirkung, Zusammenhang, noch nicht Modelliertes</summary>
+              <RestoreOptionDetails option={option} />
+            </details>
+          </li>
+        ))}
+      </ol>
+      <p style={{ margin: 0, color: "var(--text-secondary)" }}>
+        Alle Optionen außer der Moorwiedervernässung sind bisher nur für Brandenburg ausgearbeitet; in Sachsen stehen sie
+        auf „nicht geprüft“. Wo mehrere Optionen vorliegen, schließen sie einander nicht aus und werden nie
+        zusammengezählt. Wo keine Option zutrifft, sagt der Szenarienvergleich das und nennt für jede Option den Grund.
+      </p>
+    </section>
+  );
+}
+
+function AgripvRulesSection() {
+  const types = Object.values(LAUB_CROP_TYPES);
+  return (
+    <section aria-labelledby="agripv-regeln" style={{ display: "flex", flexDirection: "column", gap: "0.75rem", fontSize: "0.9rem" }}>
+      <h2 id="agripv-regeln" style={{ fontSize: "1.2rem", fontWeight: 600, margin: "1rem 0 0" }}>
+        Wie Flächen für Agri-PV eingeordnet werden
+      </h2>
+      <p style={{ color: "var(--text-secondary)", margin: 0 }}>
+        Methode <code>{AGRIPV_RULES_VERSION}</code>, entschieden am 10.12.2026, für Brandenburg. Agri-PV heißt hier, was
+        die DIN SPEC 91434:2021-05 beschreibt: Kategorie I, hoch aufgeständert (lichte Höhe mindestens 2,10 m), mit
+        Bewirtschaftung unter den Modulen, und Kategorie II, bodennah oder senkrecht, mit Bewirtschaftung zwischen den
+        Modulreihen. Wo ein Land kein Feldblockkataster bereitstellt, das sela eingelesen hat (derzeit Sachsen), wird
+        Agri-PV wie Freiflächen-PV eingeordnet.
+      </p>
+      <ol style={{ margin: 0, paddingLeft: "1.2rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+        <li>
+          <strong>Ausgeschlossen</strong> wie bei Freiflächen-PV: Naturschutzgebiet oder Nationalpark auf mindestens{" "}
+          {PCT.format(PROTECTION_EXCLUSION_SHARE * 100)} % der Fläche.
+        </li>
+        <li>
+          <strong>Nicht vorgesehen</strong>, wenn landwirtschaftliche Feldblöcke (Acker, Grünland, Dauerkultur, auch
+          Agroforst- und Agri-PV-Varianten) weniger als {PCT.format(AGRIPV_FARMLAND_MIN_SHARE * 100)} % der Zelle decken.
+          Agri-PV ist für landwirtschaftlich genutzte Flächen definiert. Heide und nicht landwirtschaftliche Flächen im
+          Kataster zählen nicht dazu. Die Grenze ist dieselbe wie bei der vorherrschenden Bodenbedeckung.
+        </li>
+        <li>
+          Sonst <strong>ohne Einschränkung</strong>, mit der vorherrschenden Kategorie: Ackerland, Dauergrünland oder
+          Dauerkultur laut Feldblockkataster. Die CORINE-Bodenbedeckung gilt für Agri-PV dann nicht.
+        </li>
+      </ol>
+      <h3 style={{ fontSize: "1rem", fontWeight: 600, margin: "0.5rem 0 0" }}>Prüfhinweise nur für Agri-PV</h3>
+      <p style={{ margin: 0 }}>
+        Das EEG fördert Agri-PV als besondere Solaranlage nur unter Bedingungen (§ 48 Abs. 1 Satz 1 Nr. 5 Buchst. a–c,
+        gelesen am 10.12.2026). Wo die Daten eine davon berühren, nennt sela sie als Prüfhinweis. Die Einordnung ändert
+        sich dadurch nicht, denn die Bedingungen betreffen die Förderung, nicht die Zulässigkeit.
+      </p>
+      <ul style={{ margin: 0, paddingLeft: "1.2rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+        <li>
+          Fläche in der <strong>GLÖZ-2-Moorkulisse</strong>: Moorboden im Sinn des § 3 Nr. 34a EEG ist ein Boden nach
+          § 11 GAP-Konditionalitäten-Verordnung, also dieser Kulisse.
+        </li>
+        <li><strong>Dauergrünland</strong> und ein <strong>Natura-2000-Gebiet</strong> in derselben Zelle.</li>
+        <li><strong>Dauergrünland</strong> und ein im Biotopkataster verzeichneter <strong>FFH-Lebensraumtyp</strong> in derselben Zelle.</li>
+      </ul>
+      <h3 style={{ fontSize: "1rem", fontWeight: 600, margin: "0.5rem 0 0" }}>Gezeigt, nicht verrechnet</h3>
+      <ul style={{ margin: 0, paddingLeft: "1.2rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+        <li>
+          Die <strong>Kultur 2026</strong> laut Agrarantrag, mit ihrer Reaktion auf Beschattung nach Laub et al. (2022):{" "}
+          {types.map((t) => `${t.de} – ${SHADE_RESPONSE_DE[t.response]}`).join("; ")}. Raps, Sonnenblumen und andere
+          Kulturen außerhalb dieser neun Gruppen bleiben „nicht klassifiziert“. Die Kultur wechselt mit der Fruchtfolge.
+          Sie beschreibt die Bewirtschaftung, nicht die Fläche.
+        </li>
+        <li>
+          Die <strong>Acker- bzw. Grünlandzahl</strong> der Bodenschätzung (ALKIS). sela legt keine Richtung fest: Ob
+          gute Böden für Agri-PV sprechen oder frei bleiben sollen, ist eine Abwägung.
+        </li>
+        <li>Die <strong>Feldblöcke</strong> mit Kategorie und Größe, und die Bedingungen des § 35 Abs. 1 Nr. 9 BauGB als Text.</li>
+      </ul>
     </section>
   );
 }

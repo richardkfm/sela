@@ -6,6 +6,7 @@
 // card needs is resolved *before* ImageResponse is constructed, and any
 // missing lookup returns a JSON error instead of an image.
 
+import { AGRIPV_FARMLAND } from "@/lib/scoring/agripv-rules";
 import { ImageResponse } from "next/og";
 import { partitionByCitability, renderAttribution } from "@/lib/attribution";
 import { getActiveBasemap } from "@/lib/basemap/basemap-source";
@@ -23,7 +24,7 @@ import { listVerdictsForUnit } from "@/lib/db/queries/verdicts";
 import { ILLUSTRATIVE_MARKER } from "@/lib/scoring/illustrative-weights";
 import { CURRENT_METHOD_VERSION } from "@/lib/scoring/method-version";
 import type { SuitabilityVerdict } from "@/lib/scoring/types";
-import { VERDICT_LABEL_DE, isClassified, readLandCover } from "@/lib/scoring/verdict-text";
+import { VERDICT_LABEL_DE, isClassified, readLandClass } from "@/lib/scoring/verdict-text";
 import { verdictAppearance } from "@/lib/map/verdict-style";
 
 export const runtime = "nodejs";
@@ -115,9 +116,12 @@ export async function GET(
   const names = criteria.map((d) => d.nameDe).join(", ");
   const technologyLabel = TECHNOLOGY_LABEL_DE[headline.technology];
   // A classified verdict decided by land cover names the class that placed it.
-  const landCoverValue = (await listCriterionValuesForUnit(id)).find((v) => v.criterionId === "pv_land_cover");
+  // For Agri-PV in a Land with a Feldblockkataster that is the Feldblock category (agripv-v1).
+  const unitValues = await listCriterionValuesForUnit(id);
+  const landClass = readLandClass(headline.technology, unitValues);
+  const byFieldBlock = headline.technology === "agripv" && unitValues.some((v) => v.criterionId === AGRIPV_FARMLAND);
   const landCoverClass =
-    landCoverValue && criteria.some((d) => d.isCategory) ? `Bodenbedeckung: ${readLandCover(landCoverValue.value).classDe}` : names;
+    landClass && criteria.some((d) => d.isCategory) ? `${byFieldBlock ? "Feldblock" : "Bodenbedeckung"}: ${landClass.classDe}` : names;
   const headlineText =
     headline.verdict === "excluded"
       ? `${technologyLabel}: ausgeschlossen durch ${names}`

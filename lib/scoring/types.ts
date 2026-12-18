@@ -23,6 +23,19 @@ export const SCENARIOS: readonly Scenario[] = [
   "restore",
 ];
 
+/**
+ * A restoration option of the catalogue (ADR-0013, lib/scoring/restore/options.ts).
+ * `restore` is one scenario; an option key on its outcome rows says which
+ * option a row belongs to. Phase C2 added cropland_to_grassland, afforestation,
+ * forest_conversion and floodplain (decision-memo-restore-options.md, 2026-12-14).
+ */
+export type RestoreOptionId =
+  | "peat_rewetting"
+  | "cropland_to_grassland"
+  | "afforestation"
+  | "forest_conversion"
+  | "floodplain";
+
 export type Technology = "pv" | "agripv" | "wind";
 
 /** Canonical enumeration order, matching the `suitability_verdict.technology` CHECK constraint. */
@@ -139,6 +152,12 @@ export interface SuitabilityVerdict {
 export interface OutcomeRow {
   readonly spatialUnitId: string;
   readonly scenario: Scenario;
+  /**
+   * The restoration option (ADR-0013): set only under `restore`, and always
+   * there for a cited method; null under `restore` only for the illustrative
+   * fixture's undifferentiated restore.
+   */
+  readonly restoreOption: RestoreOptionId | null;
   readonly dimension: OutcomeDimension;
   readonly metric: string;
   readonly value: number | null;
@@ -159,6 +178,7 @@ export interface OutcomeRow {
 export interface OutcomeDelta {
   readonly spatialUnitId: string;
   readonly scenario: Scenario;
+  readonly restoreOption: RestoreOptionId | null;
   readonly dimension: OutcomeDimension;
   readonly metric: string;
   readonly baselineValue: number;

@@ -110,9 +110,12 @@ export function pvYieldOutcomes(scenario: Scenario, values: readonly CriterionVa
   ];
 
   // The metric is the output of a *new* ground-mounted plant: scenarios that
-  // build none have nothing to measure. Agri-PV and wind build something else,
-  // whose density and yield have no cited source yet.
-  if (scenario === "status_quo" || scenario === "preserve" || scenario === "restore") return both("not_applicable", []);
+  // build none have nothing to measure. Agri-PV has its own method since
+  // 2026-12-10 (agripv-yield-v1), so a ground-mounted plant is not what it
+  // builds; wind builds something whose yield has no cited source yet.
+  if (scenario === "status_quo" || scenario === "preserve" || scenario === "restore" || scenario === "develop_agripv") {
+    return both("not_applicable", []);
+  }
   if (scenario !== "develop_pv") return both(null, []);
 
   if (landCover === undefined || protection === undefined) return both(null, []);
@@ -132,6 +135,7 @@ const NOT_APPLICABLE_BY_SCENARIO_DE = {
   status_quo: "keine neue Anlage in diesem Szenario",
   preserve: "keine neue Anlage in diesem Szenario",
   restore: "keine neue Anlage in diesem Szenario",
+  develop_agripv: "Agri-PV: eigene Leistung und eigener Ertrag (agripv-yield-v1), siehe unten",
   develop_pv: "Freiflächen-PV hier ausgeschlossen oder nicht vorgesehen (siehe Einordnung)",
 } as const;
 
@@ -162,7 +166,7 @@ export const PV_YIELD_METHOD: OutcomeMethod = {
     appliesWhere:
       `develop_pv only; not applicable where the cell is excluded (≥ ${PROTECTION_EXCLUSION_SHARE * 100} % Naturschutzgebiet/` +
       "Nationalpark) or its land cover is 'nicht vorgesehen' (real-pv-v1)",
-    notModelled: "develop_agripv and develop_wind — no cited density or yield; existing plants on the cell are not recorded",
+    notModelled: "develop_wind — no cited yield; existing plants on the cell are not recorded (develop_agripv: agripv-yield-v1)",
     notIncluded: "curtailment, grid connection, degradation beyond the PR, bifacial modules, trackers",
     curtailmentContext: {
       value: 900,
