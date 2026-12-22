@@ -253,11 +253,12 @@ case "$KIND" in
         sleep $((attempt * 4))
       done
       if [ "$ok" -ne 1 ]; then
-        rm -f "$part" "$RECORDS" "$OUT_DIR/.layers.tmp"
+        rm -f "$part" "$part.aux.xml" "$RECORDS" "$OUT_DIR/.layers.tmp"
         echo "WFS layer $layer could not be fetched after 3 attempts; previous files left in place." >&2
         exit 5
       fi
       mv -f "$part" "$dest"
+      rm -f "$part.aux.xml"
       count=$(ogrinfo -ro -so -al "$dest" 2>/dev/null | sed -n 's/^Feature Count: //p' | awk '{s+=$1} END{print s+0}')
       sha=$(sha256sum "$dest" | cut -d' ' -f1)
       jq -n --arg f "$(basename "$dest")" --arg u "$ENDPOINT" --arg l "$layer" \
