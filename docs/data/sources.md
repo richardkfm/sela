@@ -28,8 +28,10 @@ read at the source cited. Where that has not happened, the row says so.
 | LfU Brandenburg *Wasserhaushalt* 1991–2020 (ArcEGMO) | `dl-de/by-2-0` | **Yes**, with attribution, source and data date | **Confirmed and ingested** 2026-09-24 — water balance for the soil-and-water outcome (§2.10). *Keine Rückschlüsse auf liegenschaftsrechtliche Belange* |
 | LfU Brandenburg *Biotopkataster* (BBK) | `dl-de/by-2-0` per metadata; **CC BY 4.0** per the archive's documentation — to settle with LfU | **Yes** under either licence, with attribution + change notice | **Confirmed and ingested** 2026-09-28 under the owner's delegation of that day — nature capital as categories (§2.12). Selective outside FFH areas and Großschutzgebiete |
 | LfULG Sachsen Schutzgebiete (LUIS-Download) | `dl-de/by-2-0` per the GDI-DE record of the LfULG service; the archives themselves say *öffentlich zugänglich*, cite on publication | **Yes**, with attribution + change notice | **Confirmed and fetched** 2026-10-10 under the owner's instruction to add Sachsen (ADR-0012), pending confirmation in review — protection exclusions and Prüfhinweise for Sachsen (§2.13) |
-| Thünen *Kulisse organischer Böden* (national peat map) | CC BY 4.0 per OpenAgrar (not read at the record itself — bot check) | Presumably yes; not verified | **Research row** (§2.14) — the route to peat climate outside Brandenburg; not fetched |
-| LfULG Sachsen Biotopkartierung (SBK2/SBK3, bt_lrt) | `dl-de/by-2-0` per the INSPIRE record *Lebensräume und Biotope*; the download pages name none | Presumably yes; not verified | **Research row** (§2.14) — selective, 1996–2008; not fetched |
+| Thünen *Kulisse organischer Böden* (national peat map) | **CC BY 4.0**, read in the OpenAgrar record 2026-12-18 | **Yes**, with attribution + change notice | **Research row, proposed** (§2.14, `docs/domain/decision-memo-sachsen-nature.md` S1) — Sachsen's peat; not in the manifest |
+| LfULG Sachsen *Biotope und Lebensraumtypen* (`bt_lrt`) | `dl-de/by-2-0`, read in the archive and the dataset record 2026-12-18 | **Yes**, with attribution + change notice | **Research row, proposed** (§2.14, memo S6) — Sachsen's habitat; not in the manifest |
+| LfULG Sachsen *Selektive Biotopkartierung* (SBK2/SBK3, 1994–2008) | **None named** for the archives; the notes ask for *"mit Erlaubnis"* | **No**, until LfULG confirms | **Research row** (§2.14, memo S6) — not proposed |
+| LfULG KliWES 3.0 percolation (GWN-Viewer export) | **Not confirmed** for this export | Not established | **Research row** (§2.14, memo S8) — not proposed |
 | MLEUV *Digitales Feldblockkataster* 2027 | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 (G9, `agripv-v1`) — Agri-PV class (§2.16) |
 | MLEUV *Agrarantragsdaten* 2026, anonymised | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 — crop per cell, shown only (§2.16) |
 | MLUK *GLÖZ 2 Moor* Kulisse | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 — Agri-PV Prüfhinweis (§2.16) |
@@ -482,16 +484,21 @@ from it says so through the source's version.
 **"Nicht rechtsverbindlich" belongs in the interface** — as for Brandenburg (§2.8): recorded in
 `source.version`, rendered through the source notice, part of U6.
 
-### 2.14 Research rows for Sachsen — peat, water, habitat (not confirmed, not fetched)
+### 2.14 Research rows for Sachsen — peat, water, habitat (not confirmed, not in the pipeline)
 
 Sachsen ships with suitability and energy only; climate, water and habitat stay *noch nicht
 eingelesen* until one of these passes the gate (`docs/product/roadmap-planning-tool.md` A4, U3).
+A first search on 2026-10-10 named the candidates. They were read at source on 2026-12-18 and the
+files checked on 2026-12-22; the decisions they need are S1–S8 of
+`docs/domain/decision-memo-sachsen-nature.md`, the quotes, checksums and cell counts are in
+`docs/domain/evidence/2026-12-22-sachsen-nature/README.md`.
 
-| Candidate | What was read on 2026-10-10 | What is missing |
+| Candidate | What was read | Proposed |
 |---|---|---|
-| **Thünen-Institut, *Aktualisierte Kulisse organischer Böden in Deutschland*** (Wittnebel, Frank, Tiemeyer 2023; data DOI `10.3220/DATA20230510130443-0`, method: Thünen Working Paper 212, DOI `10.3220/WP1683180852000`) — the national peat map, built from the Länder's maps (for Brandenburg from the LBGR's, §2.9) | Search results and the OpenAgrar listing give **CC BY 4.0** and a GeoPackage replaced on 2023-08-04 (`.lyr`/`.sld` corrected); 1.93 million ha of organic soils nationwide, with categories, cover/deep-ploughing flags, peat thickness and substrate | The record page itself could not be read (a bot check, as on 2026-09-24); the licence text, the file, its size and its attribute table are not read at source. It carries **no carbon stock**, so `peat_carbon_stock` would need another source or a Tier 1 default — a method change behind the scoring gate |
-| **LfULG Sachsen, *Selektive Biotopkartierung*** (SBK2 1996–2002, SBK3 2006–2008, `SBK2_ohne_Bund.zip`, `SBK3_ohne_Bund.zip`) and ***Biotoptypen- und Lebensraumtypenkartierung*** (`bt_lrt.zip`, in FFH areas), `luis.sachsen.de/natur/biotopkartierung.html` | The LUIS page lists the downloads with documentation (`Dateiinfo_Biotope.pdf`, `Datenbeschreibung_MINA_Biotope.pdf`); the INSPIRE record *Lebensräume und Biotope* (Sachsen) names `dl-de/by-2-0` with the source *"Geodaten Sachsen"*; the LUIS page states the data were captured for 1:10 000–1:5 000. The open-land mapping ended in 2009; biotopes are since recorded through FFH habitat monitoring | Not fetched; attribute tables, protection codes (§ 21 SächsNatSchG i. V. m. § 30 BNatSchG) and the licence of the ZIPs themselves not read. `habitat_overlap`'s columns follow Brandenburg's BBK conventions (ADR-0010) and would need a mapping |
-| **Water balance, Sachsen** | No statewide equivalent of Brandenburg's ArcEGMO *Elementarflächen* (§2.10) was found in a first search | A source to look for: the LfULG's *Wasserhaushaltsmodell* publications; none located as a download |
+| **Thünen-Institut, *Aktualisierte Kulisse organischer Böden in Deutschland*** (Wittnebel, Frank, Tiemeyer 2023; DOI `10.3220/DATA20230510130443-0`) | **CC BY 4.0** in the OpenAgrar record. Shapefile (the abstract says GeoPackage), 192 399 082 bytes, EPSG:25832; Sachsen 9 215 polygons, 34 019 ha, from the LfULG's BK50, SIMON and *Bodenschätzung*. Classes separate fen, raised bog and *Moorfolgeboden*. **No carbon stock.** The file's MD5 is not the one the record lists | **Yes** — peat share for the greenhouse-gas balance and rewetting; the stock stays *noch nicht modelliert* (S1–S5) |
+| **LfULG, *Biotope und Lebensraumtypen*** (`bt_lrt.zip`, Stand 08/2026) | **`dl-de/by-2-0`** in the archive's documentation and the dataset record. 46 651 polygons, 10 026 lines, 5 116 points with biotope type, statutory type (`GG_30_21`), FFH type, grade and survey date. Forest mapped across the Land 2006–2016, open land selectively; 82 % of the polygons surveyed more than five years ago | **Yes**, with its own caveat (S6, S7) |
+| **LfULG, *Selektive Biotopkartierung*** (SBK2 1994–2002, SBK3 2006–2008) | No licence in the archives or dataset records. Still the last state for open-land types no longer mapped; protection under the former § 26 SächsNatSchG; no FFH types | **Not yet** — ask LfULG |
+| **LfULG, KliWES 3.0** (ArcEGMO; GWN-Viewer export) | Percolation 1988–2020 as means of 7 087 catchments, median 143 ha; no root-zone soil moisture. The `dl-de/by-2-0` record describes the climate projection, not this simulation; the export is generated on request | **Not yet** — ask LfULG (S8) |
 
 ### 2.15 Research rows for Agri-PV and `restore`, Brandenburg (not confirmed, not fetched into the pipeline)
 
@@ -902,6 +909,19 @@ what the public is told about real land.
 
 Entries record what was actually fetched and read, so a later session does not repeat a dead end or
 mistake an attempt for a confirmation.
+
+### 2026-12-18 to 2026-12-22, Sachsen peat, habitat and water research (§2.14)
+
+- **Read at source:** the OpenAgrar record and archive of the Thünen map with Working Paper 212, the
+  LfULG biotope archives with their documentation and GDI-DE records, a KliWES 3.0 export with its
+  readme and manual, § 21 SächsNatSchG on REVOSax. Quotes and checksums in
+  `docs/domain/evidence/2026-12-22-sachsen-nature/README.md`.
+- **Corrects 2026-10-10:** `bt_lrt` is not limited to FFH areas, and its licence is stated in the
+  archive itself; the Thünen download is a Shapefile, not a GeoPackage; a Saxon water-balance
+  product does exist, for catchments only.
+- **Nothing was confirmed.** The manifest is unchanged; the gate decisions are the owner's.
+- **Not reachable:** `atlas.thuenen.de` (503), `boden.sachsen.de` (connection reset),
+  `wasser.sachsen.de` (no response).
 
 ### 2026-12-14 (C4), restore context sources confirmed and loaded (§2.18)
 

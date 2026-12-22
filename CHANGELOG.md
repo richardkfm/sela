@@ -25,6 +25,15 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Added — Decision memo: peat, habitat and water for Sachsen (2026-12-22, proposed)
+
+- `docs/domain/decision-memo-sachsen-nature.md` asks the owner for eight decisions (S1–S8) that would
+  close Sachsen's gap. It proposes the Thünen peat map (CC BY 4.0) and the LfULG biotope data
+  (`dl-de/by-2-0`), and leaves water open until LfULG confirms a licence. Evidence in
+  `docs/domain/evidence/2026-12-22-sachsen-nature/`.
+- `docs/data/sources.md` §2.14 rewritten from what was read at source; it corrects three statements of
+  2026-10-10. **No source was confirmed, and neither the app nor the ingest changed.**
+
 ### Changed — the two-Länder milestone is confirmed (2026-12-18)
 
 - The owner confirmed the gated decisions of the two-Länder milestone ("Confirmed, merge PR #24")
