@@ -290,6 +290,21 @@ INSERT INTO source (
     true
   ),
   (
+    -- Sachsen's peat map (decision-memo-sachsen-nature.md S1, decided 2026-12-22).
+    'thuenen-kulisse-orgboeden',
+    'Aktualisierte Kulisse organischer Böden in Deutschland (Version 1, 2023)',
+    'Johann Heinrich von Thünen-Institut, Institut für Agrarklimaschutz',
+    'Version 1 (Dateien vom 04.08.2023); für Sachsen aus BK50, SIMON und Bodenschätzung des LfULG, Maßstab 1:10 000 bis 1:50 000',
+    DATE '2026-12-18',
+    'CC BY 4.0',
+    true,
+    'https://doi.org/10.3220/DATA20230510130443-0',
+    -- CC BY 4.0 §3(a): creators, title, licence, and that the data were changed.
+    'Wittnebel, Frank, Tiemeyer (Thünen-Institut, 2023): Aktualisierte Kulisse organischer Böden in Deutschland, CC BY 4.0',
+    'https://creativecommons.org/licenses/by/4.0/',
+    true
+  ),
+  (
     'lfb-bb-waldflaechen',
     'Forstgrunddaten des Landes Brandenburg: Waldflächen (INSPIRE Existing Land Use)',
     'Landesbetrieb Forst Brandenburg (LFB)',

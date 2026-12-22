@@ -13,6 +13,8 @@
 --   *_protection_status    medium — digitised at 1:10 000, "nicht rechtsverbindlich" per LfU
 --   peat_*                 medium — LBGR's modelled 2021 state from a 10 m grid; the depth basis of the
 --                                   carbon stock is not documented (scoring-criteria.md §4.1, V4)
+--                          low    — where the source is the Thünen Kulisse (Sachsen): 1:10 000 to
+--                                   1:50 000, a quarter of the fen without a known peat thickness (S2)
 --   water_percolation,     medium — model output (ArcEGMO), Einsatzmaßstab ≤ 1:10 000
 --   water_root_zone_moisture
 --   floodplain_*_share     medium — LfU vector data (Überschwemmungsgebiete 1:2 500; Böden in der Aue
@@ -31,6 +33,7 @@ INSERT INTO criterion_value (spatial_unit_id, criterion_id, source_id, value, un
 SELECT rs.spatial_unit_id, rs.criterion_id, rs.source_id, rs.raw_value, rs.unit,
        CASE
          WHEN rs.criterion_id = 'pv_slope' THEN 'low'
+         WHEN rs.source_id = 'thuenen-kulisse-orgboeden' THEN 'low'
          WHEN rs.criterion_id = 'pv_land_cover' THEN CASE WHEN lc.share >= 0.5 THEN 'medium' ELSE 'low' END
          WHEN rs.criterion_id = 'agripv_farmland' THEN CASE WHEN fd.share >= 0.5 THEN 'medium' ELSE 'low' END
          WHEN rs.criterion_id IN ('floodplain_soil_carbon_class', 'floodplain_soil_naturalness',

@@ -59,7 +59,7 @@ stated fallback.
 |---|---|---|---|
 | U1 | Saxony's protected-area downloads carry a note ("öffentlich zugänglich", citation on publication) but no licence name; the catalogue record of the same data names `dl-de/by-2-0`. Does the record govern the downloads? | Yes — the record's linkage is the download page, and the publisher and data date match. | `sources.md` §2.13 |
 | U2 | How far out may an overview go before an aggregated class misleads? | The overview shows the *most frequent* class of a 1 km or 5 km hexagon with its share on hover and says so in the legend; it never shows a single cell as if it were visible. | `design-language.md` §4.2b, ADR-0012 |
-| U3 | Which Saxon or national sources could give peat, water and habitat for Sachsen? | None adopted. Candidates are recorded with what was read (Thünen Kulisse organischer Böden, CC BY 4.0; LfULG Biotopkartierung SBK2/SBK3 and bt_lrt). Sachsen shows *noch nicht eingelesen* for those outcomes. **Researched 2026-12-18 to 2026-12-22:** peat and habitat have a usable source, water does not yet; S1–S8 await the owner. | `sources.md` §2.14, `docs/domain/decision-memo-sachsen-nature.md` |
+| U3 | Which Saxon or national sources could give peat, water and habitat for Sachsen? | None adopted. Candidates are recorded with what was read (Thünen Kulisse organischer Böden, CC BY 4.0; LfULG Biotopkartierung SBK2/SBK3 and bt_lrt). Sachsen shows *noch nicht eingelesen* for those outcomes. **Researched 2026-12-18 to 2026-12-22:** peat and habitat have a usable source, water does not yet. **Decided 2026-12-22 (S1–S8):** peat is built, habitat is next, water stays open. | `sources.md` §2.14, §2.19, `docs/domain/decision-memo-sachsen-nature.md` |
 | U4 | Is a 100 m cell the right unit for a Land-wide *overview*, as opposed to the sector view? | For the sector view, yes (ADR-0001). For the overview, the aggregated hexagons are a display pyramid over the same cells, not a new unit — no number is computed on them. | ADR-0012 |
 | U5 | What do professional planners need beyond what is here? | Taken from `mvp.md` §2: find land, keep and share a view, export with sources, filter to what is buildable. Nothing was asked of a planner; the owner deferred user validation on 2026-09-27 and this plan does not claim it. | §4 Phase 3 |
 
@@ -207,7 +207,7 @@ whole Land, 29 697 km²), run after Sachsen into the same database:
 | Grid | **1 137 346** cells |
 | CLC5 inside the extent | 76 567 polygons |
 | LfU protected areas (WFS, statewide) | 641 NSG, 1 Nationalpark, 226 LSG, 5 Biosphärenreservate, 593 FFH, 27 SPA |
-| Moorbodenkarte / ArcEGMO water balance / Biotopkataster | 199 266 peat-soil and 300 000 carbon polygons; 1 157 871 *Elementarflächen*; 319 016 area, 88 434 line and 28 845 point biotopes (the counts the LfU's own documentation states) |
+| Moorbodenkarte / ArcEGMO water balance / Biotopkataster | 199 266 peat-soil and 300 000 carbon polygons (*2026-12-22:* the carbon layer was cut off, it has 341 365; `docs/data/sources.md` §2.9); 1 157 871 *Elementarflächen*; 319 016 area, 88 434 line and 28 845 point biotopes (the counts the LfU's own documentation states) |
 | *Gemeinden* / Kreise | 413 / 18; every cell stamped, none outside a *Gemeinde* |
 | Criterion values | 10 496 488 (irradiation on 1 136 918 cells; slope, land cover, both protection shares, both peat shares and both water values on all; carbon stock on 260 802) |
 | Protection overlaps (Prüfhinweise evidence) | 1 117 945 rows: LSG 468 992, SPA 267 145, FFH 169 885, NSG 116 784, BR 90 884, Nationalpark 4 255 |

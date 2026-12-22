@@ -86,6 +86,11 @@ Only `peat_rewetting` is in the catalogue as of this ADR. The others are added w
 Phase C2, each behind the gate. **Order is fixed by the catalogue and never by gain.** sela does not
 rank the options (memo §2, option c, not taken).
 
+**Note, 2026-12-22 (`restore-options-v4`).** Sachsen has a peat map
+(`docs/domain/decision-memo-sachsen-nature.md` S1, S5), so `peat_rewetting` is checked there too. Its rule
+reads one more criterion, `peat_bog_share`: raised bog without fen is *nicht geprüft*. Peat climate is
+now `peat-climate-ipcc2013-v2`. The decision and the schema are unchanged.
+
 **Note, 2026-12-14 (C4, `restore-options-v3`).** Two more additions, again without changing this
 decision. **Facts in a finding:** classes that describe the land without deciding the option
 (the `moor_bfap` peat classes, the LBGR erosion levels) are added to a finding's inputs only
@@ -116,8 +121,8 @@ added without changing this decision:
   - `applies`: the option's rule finds the land type it needs.
   - `not_applicable`: the rule was checked and does not find it. This is a claim about the land, as
     with ADR-0008's `not_applicable`.
-  - `not_checked`: an input the rule needs has no value for this cell. For example, Sachsen has no
-    peat map (`docs/data/sources.md` §2.14).
+  - `not_checked`: an input the rule needs has no value for this cell. For example, Sachsen had no
+    peat map until 2026-12-22 (`docs/data/sources.md` §2.19).
 - `restore_option_input` holds (`spatial_unit_id`, `option_id`, `criterion_value_id`): the criterion
   values the finding read. With `criterion_value.source_id NOT NULL`, every finding reaches a source
   and a licence in two joins, as outcomes do (ADR-0008 §4).

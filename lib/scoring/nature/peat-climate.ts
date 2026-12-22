@@ -1,7 +1,11 @@
-// peat-climate-ipcc2013-v1 — docs/domain/scoring-criteria.md §4.1.
+// peat-climate-ipcc2013-v2 — docs/domain/scoring-criteria.md §4.1.
+//
+// v2 (2026-12-22, decision-memo-sachsen-nature.md S1–S4) reads Sachsen's peat map
+// besides Brandenburg's and leaves raised bog open. No factor and no value for
+// Brandenburg changed from v1.
 //
 // Two metrics in every scenario (decision D6): the carbon stock of the cell's
-// peat (LBGR Moorbodenkarte 2021) and the annual greenhouse-gas balance of its
+// peat (LBGR Moorbodenkarte 2021; Sachsen's map has none) and the annual greenhouse-gas balance of its
 // peat share under the scenario's water regime (IPCC 2013 Wetlands Supplement,
 // Tier 1). Pure arithmetic over criterion values that SQL has already sampled
 // (ADR-0002); every factor below was read at the primary source, with its
@@ -9,10 +13,10 @@
 
 import type { OutcomeResult } from "../outcomes";
 import type { CriterionValue, RestoreOptionId, Scenario } from "../types";
-import type { CitedFactor, OutcomeMethod, Span } from "./method";
+import type { CitedFactor, OutcomeMethod, ReadValue, Span } from "./method";
 import { addSpans, factorSpan, scaleSpan } from "./method";
 
-export const PEAT_CLIMATE_METHOD_VERSION = "peat-climate-ipcc2013-v1";
+export const PEAT_CLIMATE_METHOD_VERSION = "peat-climate-ipcc2013-v2";
 
 const CH2 = "IPCC 2013 Wetlands Supplement, Ch. 2";
 const CH3 = "IPCC 2013 Wetlands Supplement, Ch. 3";
@@ -133,7 +137,42 @@ const STOCK_UNIT = "t C/ha";
 const BALANCE_UNIT = "t CO₂-Äq./ha·a";
 
 /** The criterion ids this method reads, besides the land cover it shares with PV. */
-export const PEAT_CLIMATE_CRITERIA = ["peat_share", "peat_organic_unassessed_share", "peat_carbon_stock", "pv_land_cover"] as const;
+export const PEAT_CLIMATE_CRITERIA = ["peat_share", "peat_organic_unassessed_share", "peat_bog_share", "peat_carbon_stock", "pv_land_cover"] as const;
+
+/**
+ * Why a cell's stock or balance today is open, or what its number leaves out —
+ * read from the values the outcome was computed from, so it holds for the cell
+ * on screen (decision-memo-sachsen-nature.md S3 and §7: the screen must say
+ * Hochmoor, and give the reason where the balance stays open).
+ */
+function cellNote(metric: string, inputs: readonly ReadValue[], modelled: boolean): string | null {
+  const share = (id: string) => inputs.find((v) => v.criterionId === id)?.value;
+  const peat = share("peat_share");
+  const bog = share("peat_bog_share") ?? 0;
+  const organic = share("peat_organic_unassessed_share") ?? 0;
+  if (peat === undefined) return null;
+
+  if (metric === PEAT_CARBON_STOCK) {
+    if (modelled || peat + bog + organic === 0) return null;
+    return "Die eingelesene Bodenkarte gibt für diese Zelle keinen Kohlenstoffvorrat an.";
+  }
+  if (modelled) {
+    return bog > 0 ? "Die Zelle enthält auch Hochmoor; dessen Bilanz ist noch nicht modelliert und im Wert nicht enthalten." : null;
+  }
+  if (peat > 0) {
+    return (
+      "Hier liegt Moorboden, aber die vorherrschende Bodenbedeckung ist weder Ackerland (211) noch Wiesen und Weiden " +
+      "(231). Für andere Nutzungen, auch Wald, rechnet die Methode nicht."
+    );
+  }
+  if (bog > 0) {
+    return "Hier liegt Hochmoor. Die Standardfaktoren der Methode gelten für nährstoffreiche Moore; für das nährstoffarme Hochmoor wären sie falsch.";
+  }
+  if (organic > 0) {
+    return "Kein Moorboden, aber Moorgley, Anmoorgley oder nicht eingestufter Boden. Ob die Faktoren dort gelten, ist nicht geprüft.";
+  }
+  return null;
+}
 
 export interface MetricOutcome {
   readonly metric: string;
@@ -163,6 +202,8 @@ export function peatClimateOutcomes(
   const byId = new Map(values.map((v) => [v.criterionId, v]));
   const peatShare = byId.get("peat_share");
   const organic = byId.get("peat_organic_unassessed_share");
+  // Raised bog is peat the factors do not cover; only Sachsen's map tells it apart (S3).
+  const bog = byId.get("peat_bog_share");
   const stock = byId.get("peat_carbon_stock");
   const landCover = byId.get("pv_land_cover");
 
@@ -171,8 +212,10 @@ export function peatClimateOutcomes(
     return PEAT_CLIMATE_METRICS.map((metric) => ({ metric, result: null, inputs: [] }));
   }
 
-  // The map was checked here and holds no peat and no organic-rich soil.
-  const noPeatAtAll = peatShare !== undefined && peatShare.value === 0 && organic !== undefined && organic.value === 0;
+  // The map was checked here and holds no peat, no raised bog and no organic-rich soil.
+  const noPeatAtAll =
+    peatShare !== undefined && peatShare.value === 0 && organic !== undefined && organic.value === 0 && (bog?.value ?? 0) === 0;
+  const soils = [peatShare, organic, bog].filter((v): v is CriterionValue => v !== undefined);
 
   const stockOutcome: MetricOutcome = stock
     ? {
@@ -186,17 +229,17 @@ export function peatClimateOutcomes(
     : {
         metric: PEAT_CARBON_STOCK,
         result: noPeatAtAll ? "not_applicable" : null,
-        inputs: [peatShare, organic].filter((v): v is CriterionValue => v !== undefined),
+        inputs: soils,
       };
 
   let balance: OutcomeResult;
-  let balanceInputs: CriterionValue[] = [peatShare, organic].filter((v): v is CriterionValue => v !== undefined);
+  let balanceInputs: CriterionValue[] = soils;
   if (peatShare === undefined) {
     balance = null;
   } else if (peatShare.value === 0) {
-    // No peat body: nothing to drain or rewet, unless organic-rich soils the
-    // method does not cover are present — then "not modelled", not "does not apply".
-    balance = organic !== undefined && organic.value === 0 ? "not_applicable" : null;
+    // No peat body the factors cover: nothing to drain or rewet, unless raised bog
+    // or organic-rich soils are present — then "not modelled", not "does not apply".
+    balance = noPeatAtAll ? "not_applicable" : null;
   } else if (scenario === "restore" && restoreOption !== "peat_rewetting") {
     // Another restoration option on peat: its effect on the balance has no method here.
     balance = null;
@@ -224,17 +267,24 @@ export const PEAT_CLIMATE_METHOD: OutcomeMethod = {
   citation:
     "IPCC, 2013 Supplement to the 2006 IPCC Guidelines for National Greenhouse Gas Inventories: Wetlands, " +
     "Ch. 2 (Drained Inland Organic Soils) and Ch. 3 (Rewetted Organic Soils), Tier 1; " +
-    "GWP100 from IPCC AR5 WG1 Table 8.7; carbon stock and soil classes from LBGR Moorbodenkarte Brandenburg 2021.",
+    "GWP100 from IPCC AR5 WG1 Table 8.7. Soil classes: Brandenburg — LBGR Moorbodenkarte 2021, also the carbon stock; " +
+    "Sachsen — Wittnebel, Frank, Tiemeyer 2023, Aktualisierte Kulisse organischer Böden in Deutschland " +
+    "(Thünen Working Paper 212), without a carbon stock.",
   descriptionDe:
     "Zwei Größen in jedem Szenario: der Kohlenstoffvorrat des Moorbodens (t C/ha, über die ganze Zelle gemittelt) " +
     "und die jährliche Treibhausgasbilanz seines Moorbodenanteils (t CO₂-Äq./ha·a, positiv = Emission). " +
     "Ist-Zustand und Erhalt: Standardfaktoren für entwässerte Moore nach heutiger Nutzung — Schutz allein stoppt " +
     "die Emissionen entwässerter Moore nicht. Renaturierung: Standardfaktoren für wiedervernässte, " +
     "nährstoffreiche Moore; der Übergang dorthin ist nicht modelliert. Tier-1-Standardwerte beschreiben keine " +
-    "Messung an diesem Ort.",
+    "Messung an diesem Ort. Jedes Land hat seine eigene Bodenkarte: Brandenburg die Moorbodenkarte des LBGR, Sachsen " +
+    "die Kulisse organischer Böden des Thünen-Instituts. Sie grenzen Moorboden verschieden ab, darum sind Werte aus " +
+    "beiden Ländern nicht vergleichbar. Die sächsische Karte nennt keinen Kohlenstoffvorrat; er bleibt dort noch nicht " +
+    "modelliert, ebenso die Bilanz von Hochmoor, für das die nährstoffreichen Faktoren nicht gelten.",
   parameters: {
-    peatClasses: "LBGR bodentyp_2021: KV1–KV3, HN1–HN3, and covered classes whose lower layer is KV (…\\KV*, …/KV*)",
-    notModelledClasses: "GH (Moorgley), GM (Anmoorgley), alone or covered, and 'unknown'",
+    peatClassesBrandenburg: "LBGR bodentyp_2021: KV1–KV3, HN1–HN3, and covered classes whose lower layer is KV (…\\KV*, …/KV*)",
+    peatClassesSachsen: "Thünen KAT_KURZ: NH (Niedermoor), DK_FL_NH and DK_MA_NH (überdecktes Niedermoor), including polygons of unknown peat thickness",
+    notModelledClassesBrandenburg: "GH (Moorgley), GM (Anmoorgley), alone or covered, and 'unknown'",
+    notModelledClassesSachsen: "HH (Hochmoor: nutrient-poor, the factors do not apply) and MF (Moorfolgeboden: Moorgley, Anmoorgley)",
     nutrientStatus: "nutrient-rich (Niedermoore) for every peat class — an assumption, not read per polygon",
     landUseFromClc5: { "211": "Cropland, drained", "231": "Grassland, nutrient-rich, shallow- to deep-drained", other: "not modelled" },
     grasslandRange: "shallow-drained to deep-drained central value; stored value is the midpoint and never shown alone",
@@ -244,7 +294,7 @@ export const PEAT_CLIMATE_METHOD: OutcomeMethod = {
     ch4Drained: "Ch. 2 Eq. 2.6: (1 − Frac_ditch)·EF_CH4_land + Frac_ditch·EF_CH4_ditch",
     drained: { doc: DOC_DRAINED, ...DRAINED },
     rewetted: REWETTED,
-    carbonStock: "LBGR kohlenstoff_2021, whole kg/m² × 10 = t C/ha; '< 0,5' read as 0.25; depth basis not documented (V4)",
+    carbonStock: "LBGR kohlenstoff_2021, whole kg/m² × 10 = t C/ha; '< 0,5' read as 0.25; depth basis not documented (V4). Sachsen: no source, not modelled",
   },
   metrics: [
     {
@@ -253,6 +303,7 @@ export const PEAT_CLIMATE_METHOD: OutcomeMethod = {
       unit: STOCK_UNIT,
       notApplicableDe: "kein Moorboden in dieser Zelle",
       siteAggregation: "sum_per_ha",
+      cellNoteDe: (inputs, modelled) => cellNote(PEAT_CARBON_STOCK, inputs, modelled),
     },
     {
       metric: PEAT_GHG_BALANCE,
@@ -260,6 +311,7 @@ export const PEAT_CLIMATE_METHOD: OutcomeMethod = {
       unit: BALANCE_UNIT,
       notApplicableDe: "kein Moorboden in dieser Zelle",
       siteAggregation: "sum_per_ha",
+      cellNoteDe: (inputs, modelled) => cellNote(PEAT_GHG_BALANCE, inputs, modelled),
       rangeDe:
         "Acker und Renaturierung: die 95-%-Intervalle der IPCC-Standardfaktoren, durch Addition ihrer Grenzen " +
         "zusammengefasst (eher zu breit als zu schmal); der Mittelwert ist der IPCC-Zentralwert. Grünland: die " +

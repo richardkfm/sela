@@ -2,7 +2,7 @@
 
 **Spatial decision-support for land-use trade-offs — comparing what is built, what is preserved, and what is restored.**
 
-> **Status: `0.3.x` — two Länder, classified without a score.** The map explorer serves **Brandenburg** and **Sachsen** as a whole, every Landkreis as a sector view, and the **Landkreis Uckermark** as the region that shipped first (ADR-0012) — 100 m hex cells with **real measured values**: land cover (BKG CLC5), slope (BKG DGM200), irradiation (DWD, 2016–2025 mean) and protected areas (LfU Brandenburg, LfULG Sachsen). Ground-mounted PV is **classified by decided rules, never scored** (`real-pv-v1`): *ohne Einschränkung*, *eingeschränkt*, *nicht vorgesehen*, *ausgeschlossen*, with Prüfhinweise; the energy outcome gives capacity and yield with its range; Brandenburg's cells carry peat climate, water balance and Biotopkataster categories, Sachsen's not yet ([`docs/data/sources.md`](docs/data/sources.md) §2.14). Below zoom 11 the map shows an overview of each hexagon's most frequent class; from zoom 12 single cells. A view is a link; a site exports as GeoJSON or CSV. The two-Länder milestone was implemented on 2026-10-10 under the owner's instruction and confirmed by the owner on 2026-12-18 ([`docs/product/roadmap-planning-tool.md`](docs/product/roadmap-planning-tool.md)). The synthetic fixture remains available at `/?region=fixture-region`. See [`CHANGELOG.md`](CHANGELOG.md) `[Unreleased]`.
+> **Status: `0.3.x` — two Länder, classified without a score.** The map explorer serves **Brandenburg** and **Sachsen** as a whole, every Landkreis as a sector view, and the **Landkreis Uckermark** as the region that shipped first (ADR-0012) — 100 m hex cells with **real measured values**: land cover (BKG CLC5), slope (BKG DGM200), irradiation (DWD, 2016–2025 mean) and protected areas (LfU Brandenburg, LfULG Sachsen). Ground-mounted PV is **classified by decided rules, never scored** (`real-pv-v1`): *ohne Einschränkung*, *eingeschränkt*, *nicht vorgesehen*, *ausgeschlossen*, with Prüfhinweise; the energy outcome gives capacity and yield with its range; Brandenburg's cells carry peat climate, water balance and Biotopkataster categories; Sachsen's carry peat climate without a carbon stock, and no water or habitat yet ([`docs/data/sources.md`](docs/data/sources.md) §2.14). Below zoom 11 the map shows an overview of each hexagon's most frequent class; from zoom 12 single cells. A view is a link; a site exports as GeoJSON or CSV. The two-Länder milestone was implemented on 2026-10-10 under the owner's instruction and confirmed by the owner on 2026-12-18 ([`docs/product/roadmap-planning-tool.md`](docs/product/roadmap-planning-tool.md)). The synthetic fixture remains available at `/?region=fixture-region`. See [`CHANGELOG.md`](CHANGELOG.md) `[Unreleased]`.
 
 ---
 
@@ -163,7 +163,7 @@ port is taken) and asks which data to load:
 
 - the synthetic test data (small and quick, not a real place);
 - the real Landkreis Uckermark (a ≈ 1 GB download from the publishers, several minutes);
-- the whole Freistaat Sachsen (≈ 1.4 GB, 706 488 cells, about an hour — measured) or the whole
+- the whole Freistaat Sachsen (≈ 1.6 GB, 706 488 cells, about an hour — measured) or the whole
   Land Brandenburg (≈ 1.5 GB, 1 137 346 cells, about an hour and a half — measured, ADR-0012);
 - none.
 

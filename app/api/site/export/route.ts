@@ -63,8 +63,10 @@ function columns(reading: UnitReading, ags: string | null, findings: readonly Re
     pruefhinweise_agripv_anzahl: reading.agripvFlags.length,
     pruefhinweise_agripv: reading.agripvFlags.map((f) => f.shortDe).join(" | ") || null,
     moorboden_anteil: value(reading, "peat_share"),
+    // Raised bog, which only Sachsen's peat map tells apart; empty elsewhere.
+    hochmoor_anteil: value(reading, "peat_bog_share"),
     versickerung_mm_a: value(reading, "water_percolation"),
-    // restore-options-v3 (ADR-0013): the finding per option, in catalogue order, never ranked.
+    // restore-options-v4 (ADR-0013): the finding per option, in catalogue order, never ranked.
     ...restoreStatusColumns(findings),
     methode: CURRENT_METHOD_VERSION,
   };

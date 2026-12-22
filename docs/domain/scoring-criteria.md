@@ -116,19 +116,37 @@ where they were choices between options:
 Everything below that is not one of D1–D9 is this document's proposal for implementing them, and
 is listed at the end of each subsection as reviewable.
 
-### 4.1 Climate — `peat-climate-ipcc2013-v1`
+### 4.1 Climate — `peat-climate-ipcc2013-v2`
 
-**Where it applies.** Only to peat soils as mapped by the LBGR *Moorbodenkarte* 2021
-(`docs/data/sources.md` §2.9). A cell's **peat share** is the part of its area covered by a
+**v2, 2026-12-22** (`decision-memo-sachsen-nature.md` S1–S5, decided by the owner): Sachsen gets a peat
+map of its own and raised bog stays open. No factor changed, and Brandenburg's values are those of v1,
+held by a test.
+
+**Where it applies.** Only to peat soils as mapped by the Land's own map: in Brandenburg the LBGR
+*Moorbodenkarte* 2021 (`docs/data/sources.md` §2.9), in Sachsen the Thünen *Kulisse organischer
+Böden* 2023 (§2.19). The two draw peat differently, so values are not compared across the border.
+
+In Brandenburg a cell's **peat share** is the part of its area covered by a
 `bodentyp_2021` polygon of a class that carries a peat body:
 
 - `KV1`–`KV3` *Erd- und Mulmniedermoore* and `HN1`–`HN3` *ungenutzte Moore*;
 - the covered classes whose lower layer is `KV*` (`YK,GG\KV*`, `YK,GG/KV*`, `GM\KV*`, `GM/KV*`).
 
-*Moorgleye* (`GH`) and *Anmoorgleye* (`GM`), alone or under a mineral cover, are **not modelled**
-in v1: whether IPCC's organic-soil factors apply to them has not been checked. A cell with no peat
-share and no carbon polygon is **not applicable** (*trifft nicht zu — kein Moorboden laut
-LBGR-Moorbodenkarte*).
+*Moorgleye* (`GH`) and *Anmoorgleye* (`GM`), alone or under a mineral cover, are **not modelled**:
+whether IPCC's organic-soil factors apply to them has not been checked. A cell with no peat
+share and no carbon polygon is **not applicable** (*trifft nicht zu — kein Moorboden in dieser
+Zelle*).
+
+In Sachsen the classes are the publisher's `KAT_KURZ`:
+
+| Class | Criterion | In the method |
+|---|---|---|
+| `NH` *Niedermoor*, `DK_FL_NH`, `DK_MA_NH` *überdecktes Niedermoor* | `peat_share` | Peat body, as above. Fen of unknown thickness counts, because the publisher classes it so |
+| `HH` *Hochmoor* | `peat_bog_share` | **Balance open.** The factors are for nutrient-rich peat. The screen says *Hochmoor*, never *kein Moorboden* |
+| `MF` *Moorfolgeboden* (Moorgley, Anmoorgley) | `peat_organic_unassessed_share` | Not modelled, as in Brandenburg |
+
+The Saxon map gives no carbon stock, so `peat_carbon_stock` is *noch nicht modelliert* there. In a cell
+with fen and raised bog, the balance covers the fen share and the screen says that the bog is left out.
 
 **Two metrics, in every scenario (D6).**
 
@@ -195,7 +213,8 @@ drained factor; its footnote allowing a lower value for fens is recorded but not
   survey, not the stock layer. The stock therefore stays at `medium` confidence at most, and the
   method page says the depth basis is not documented.
 
-**Confidence.** `peat_carbon_stock`: `medium` (a modelled 2021 potential, not a measurement).
+**Confidence.** The peat shares: `medium` from the LBGR, `low` from the Thünen map (S2).
+`peat_carbon_stock`: `medium` (a modelled 2021 potential, not a measurement).
 `peat_ghg_balance`: `low` everywhere — a Tier 1 default applied to a cell, with land use from
 2018 and drainage state unknown.
 
@@ -362,7 +381,11 @@ copy from DIN Media is pending), and for vertical systems **at least 90 %** farm
 (Fraunhofer ISE guide, p. 42). These are requirements, not predictions for the cell. Ground-mounted
 PV's farmland loss (`pv_farmland_loss`) stays ***noch nicht modelliert***: no source was read for it.
 
-### 4.7 Restore — the options catalogue (`restore-options-v3`)
+### 4.7 Restore — the options catalogue (`restore-options-v4`)
+
+**v4, 2026-12-22** (`decision-memo-sachsen-nature.md` S3, S5): `peat_rewetting` reads Sachsen's peat map
+too. Raised bog alone is *nicht geprüft*, with *Hochmoor* as the reason. The other options and every
+finding for Brandenburg are those of v3.
 
 **Implemented 2026-12-14** — Phase C1 (ADR-0013, `restore-options-v1`, peat only), then C2 and C3
 (`restore-options-v2`, the rules K1–K8 and the wiring W1–W5 of
@@ -385,7 +408,7 @@ with the reason *"Renaturierung ist bisher nur für Brandenburg ausgearbeitet"*.
 
 | Option | Prerequisite | Inputs | Outcomes under it |
 |---|---|---|---|
-| `peat_rewetting` *Moorwiedervernässung* | Peat soil in the cell per the LBGR Moorbodenkarte 2021 (`peat_share > 0`) | `peat_share`, `peat_organic_unassessed_share`; LfU `moor_bfap` naturalness and carbon class shown as facts (C4) | §4.1 rewetted factors (climate); water *noch nicht modelliert* (§4.2); energy and land use *trifft nicht zu* |
+| `peat_rewetting` *Moorwiedervernässung* | Peat soil in the cell per the Land's map (`peat_share > 0`): LBGR Moorbodenkarte 2021, or fen in the Thünen Kulisse for Sachsen | `peat_share`, `peat_organic_unassessed_share`, for Sachsen `peat_bog_share`; in Brandenburg LfU `moor_bfap` naturalness and carbon class shown as facts (C4) | §4.1 rewetted factors (climate); water *noch nicht modelliert* (§4.2); energy and land use *trifft nicht zu* |
 | `cropland_to_grassland` *Umwandlung von Acker in extensives Dauergrünland* | Cell mostly Ackerland per the Feldblockkataster (`agripv_farmland = 1`), no peat, none of the unassessed organic class (K1–K3) | `agripv_farmland`, `peat_share`, `peat_organic_unassessed_share`; LBGR erosion level, water and wind, shown as facts (C4) | `mineral-soil-carbon-nir2026-v1`, `restore-landuse-v1` |
 | `afforestation` *Erstaufforstung* | Same rule as grassland conversion | same | `afforestation-carbon-nir2026-v2` (three pools), `restore-landuse-v1` |
 | `forest_conversion` *Waldumbau* | CORINE Land Cover 2018 class 312 (Nadelwald) dominant in the cell; 313 does not count (K4); **and** the LFB forest areas cover at least half the cell (C4) | `pv_land_cover`, `forest_lfb_share` | no quantity (R3); cited time band and target text |
@@ -468,9 +491,8 @@ conversion and afforestation apply (an erosion level). Counts per source are in 
    unclassified one, so rewetting — and, from v2, grassland conversion and afforestation — is
    *nicht geprüft* there. *Trifft nicht zu* stands only where the map shows neither peat nor that
    class.
-2. **Sachsen.** Sachsen has no peat map (`sources.md` §2.14), so every cell there is *nicht
-   geprüft* for rewetting; the four new options are *nicht geprüft* there because they are worked
-   out for Brandenburg only.
+2. **Sachsen.** The four new options are *nicht geprüft* there because they are worked out for
+   Brandenburg only. *Until v3 rewetting was too, for want of a peat map; since v4 it is checked.*
 3. **The site total of an option.** It is formed over the cells where the option applies. Its
    delta against the status quo is taken over the same cells. Released arable area sums to hectares.
 4. **Floodplain classes.** CPL and NAT are the dominant valid class (1–5) per cell; ties go to the

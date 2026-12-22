@@ -5,8 +5,8 @@ Invoked by `ingest/run.sh` (no flags) after the fetch step, for the region in `R
 Land; `PILOT_REGION` is the older name — ADR-0012). Every script is re-runnable and reads only
 what `01_fetch.sh` put in `data/raw/`, so the pipeline runs offline once fetched. The Land's own
 sources follow from the region's AGS: Brandenburg (12) reads the LfU, LBGR and Biotopkataster
-steps; Sachsen (14) reads the LfULG protected areas and skips peat, water and habitat with a note
-(`docs/data/sources.md` §2.14).
+steps; Sachsen (14) reads the LfULG protected areas and the Thünen peat map, and skips water and
+habitat with a note (`docs/data/sources.md` §2.14, §2.19).
 
 | Step | Script | Produces |
 |---|---|---|
@@ -17,6 +17,7 @@ steps; Sachsen (14) reads the LfULG protected areas and skips peat, water and ha
 | 13 | `13_dgm200.sh` | `staging.dgm200_slope` — slope in degrees, derived with `gdaldem slope` from DGM200 |
 | 14 | `14_protection.sh` | `staging.protection` — the Land's protected areas, one row per area, with its category: LfU Brandenburg (WFS) or LfULG Sachsen (LUIS downloads), by the region's AGS |
 | 15 | `15_moorkarte.sh` | `staging.peat_soil`, `staging.peat_carbon` — LBGR *Moorbodenkarte* 2021 soil classes and carbon stock (Brandenburg only) |
+| 15b | `15b_moorkulisse.sh` | `staging.peat_soil` — the Saxon polygons of the Thünen *Kulisse organischer Böden*; no carbon stock (Sachsen only) |
 | 16 | `16_wasserhaushalt.sh` | `staging.water_balance` — LfU ArcEGMO *Elementarflächen* inside the region's extent (Brandenburg only) |
 | 17 | `17_municipalities.sh` | `municipality` — the region's *Gemeinden* from VG25 `vg25_gem`, by the region's AGS prefix (search, flow F1; ADR-0010). Skipped with a note if the VG25 archive is missing |
 | 18 | `18_biotopkataster.sh` | `staging.bbk_fl`, `staging.bbk_li`, `staging.bbk_pu` — LfU *Biotopkataster* areas, lines and points inside the region's extent, reprojected from EPSG:25833 (Brandenburg only) |
@@ -25,7 +26,8 @@ steps; Sachsen (14) reads the LfULG protected areas and skips peat, water and ha
 | 18d | `18d_restore_context_sources.sh` | `staging.moor_bfap`, `staging.lfb_wald` (vector, reprojected from EPSG:25833) and the rasters `staging.erosion_water`, `staging.erosion_wind` (kept in EPSG:25833) — `restore` facts and the Waldumbau rule (C4; Brandenburg only) |
 | 19 | `19_regions.sh` | `region` — the region, its Land and every Landkreis of that Land with their VG25 boundaries (ADR-0012), for the explorer's navigation |
 | 20 | `20_sample.sql` | one `staging.raw_sample` row per cell and suitability criterion |
-| 20b | `20b_sample_nature.sql` | the inputs of the outcome methods: peat share, carbon stock, water balance and the wet-peatland reference (`docs/domain/scoring-criteria.md` §4) |
+| 20a | `20a_sample_peat.sql` | the peat shares from the Land's map, with its classes: peat, raised bog (Sachsen only), organic but not assessed (`docs/domain/scoring-criteria.md` §4.1) |
+| 20b | `20b_sample_nature.sql` | the peat carbon stock and the water balance (`docs/domain/scoring-criteria.md` §4; Brandenburg only) |
 | 20c | `20c_sample_agripv.sql` | the Agri-PV inputs per cell: Feldblock category, crop, GLÖZ-2 Moor share, Acker-/Grünlandzahl (`scoring-criteria.md` §6.3; Brandenburg only) |
 | 20d | `20d_sample_floodplain.sql` | the floodplain inputs per cell: the two Kulisse shares and the dominant CPL and NAT class (`scoring-criteria.md` §4.7; Brandenburg only) |
 | 20e | `20e_sample_restore_context.sql` | the C4 restore facts per cell: dominant `moor_bfap` naturalness and carbon class, LFB forest share (every cell), most frequent LBGR erosion level, water and wind, where valid samples cover half the cell (`scoring-criteria.md` §4.7; Brandenburg only) |
@@ -43,7 +45,7 @@ After the ingest, `pnpm db:materialize -- --region=uckermark-12073` writes the c
 verdicts, the **overview pyramid and per-region counts** (`../08_materialize_overview.sql`, ADR-0012)
 and, by default for a real region, the **cited outcome methods** registered in `lib/scoring/nature/`
 (ADR-0008): every scenario × metric row under `pv-yield-v1` (energy, `lib/scoring/energy/`),
-`peat-climate-ipcc2013-v1` and `water-arcegmo-v2`,
+`peat-climate-ipcc2013-v2` and `water-arcegmo-v2`,
 each modelled number linked to its criterion values in `outcome_input`, and the methods with
 every factor in `outcome_method`.
 

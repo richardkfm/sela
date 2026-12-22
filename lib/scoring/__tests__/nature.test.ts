@@ -5,6 +5,8 @@ import { methodOutcomeRows, CITED_OUTCOME_METHODS } from "../nature";
 import {
   GWP100_CH4,
   GWP100_N2O,
+  PEAT_CLIMATE_METHOD,
+  PEAT_CLIMATE_METHOD_VERSION,
   drainedBalance,
   grasslandBalance,
   peatClimateOutcomes,
@@ -145,7 +147,7 @@ test("every method names each metric it writes, and each not_applicable metric h
     assert.deepEqual(new Set(cited.method.metrics.map((m) => m.metric)), written);
   }
   const values = [cv("peat_share", 0), cv("peat_organic_unassessed_share", 0)];
-  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === "peat-climate-ipcc2013-v1")!;
+  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === PEAT_CLIMATE_METHOD_VERSION)!;
   for (const o of peat.compute("status_quo", values, null)) {
     if (o.result === "not_applicable") {
       assert.ok(peat.method.metrics.find((m) => m.metric === o.metric)?.notApplicableDe);
@@ -155,7 +157,7 @@ test("every method names each metric it writes, and each not_applicable metric h
 
 test("methodOutcomeRows writes every scenario × metric, with inputs for each modelled row", () => {
   const values = [cv("peat_share", 1), cv("peat_organic_unassessed_share", 0), cv("peat_carbon_stock", 400), cv("pv_land_cover", 211)];
-  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === "peat-climate-ipcc2013-v1")!;
+  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === PEAT_CLIMATE_METHOD_VERSION)!;
   const rows = [...methodOutcomeRows(peat, [UNIT], new Map([[UNIT, values]]), new Map([[UNIT, ["peat_rewetting"] as const]]))];
   assert.equal(rows.length, 6 * 2);
   const restore = rows.filter((r) => r.row.scenario === "restore");
@@ -171,13 +173,13 @@ test("methodOutcomeRows writes every scenario × metric, with inputs for each mo
 
 test("methodOutcomeRows refuses inputs without a database id", () => {
   const values: CriterionValue[] = [{ ...cv("peat_carbon_stock", 1), id: undefined }];
-  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === "peat-climate-ipcc2013-v1")!;
+  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === PEAT_CLIMATE_METHOD_VERSION)!;
   assert.throws(() => [...methodOutcomeRows(peat, [UNIT], new Map([[UNIT, values]]), new Map())]);
 });
 
 test("methodOutcomeRows writes no restore rows for a unit without an applicable option (ADR-0013 §3)", () => {
   const values = [cv("peat_share", 0), cv("peat_organic_unassessed_share", 0)];
-  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === "peat-climate-ipcc2013-v1")!;
+  const peat = CITED_OUTCOME_METHODS.find((m) => m.method.methodVersion === PEAT_CLIMATE_METHOD_VERSION)!;
   const rows = [...methodOutcomeRows(peat, [UNIT], new Map([[UNIT, values]]), new Map())];
   assert.equal(rows.length, 5 * 2);
   assert.ok(rows.every((r) => r.row.scenario !== "restore"));
@@ -189,4 +191,69 @@ test("peat climate: the rewetted balance belongs to peat_rewetting only", () => 
   assert.ok(rewetted !== null && rewetted !== "not_applicable");
   // Without an option (never called so by the materialiser) there is no rewetting to assume.
   assert.equal(metric(peatClimateOutcomes("restore", values, null), "peat_ghg_balance").result, null);
+});
+
+// peat-climate-ipcc2013-v2 (decision-memo-sachsen-nature.md, decided 2026-12-22).
+
+test("Brandenburg's values under v2 are v1's, to the last digit", () => {
+  // Printed by the v1 code on 2026-12-22 for a full-peat cell — literals on purpose, not recomputed.
+  const V1 = {
+    211: { today: [37.14790476190476, 28.339234285714284, 46.51652761904762], rewetted: [10.777333333333333, -2.09, 39.54733333333333] },
+    231: { today: [22.876399999999997, 16.778152380952378, 28.974647619047616], rewetted: [10.777333333333333, -2.09, 39.54733333333333] },
+  } as const;
+  for (const clc of [211, 231] as const) {
+    const values = [cv("peat_share", 1), cv("peat_organic_unassessed_share", 0), cv("peat_carbon_stock", 420), cv("pv_land_cover", clc)];
+    for (const scenario of ["status_quo", "preserve", "restore"] as Scenario[]) {
+      const out = peatClimateOutcomes(scenario, values, optionFor(scenario));
+      const [value, low, high] = scenario === "restore" ? V1[clc].rewetted : V1[clc].today;
+      assert.deepEqual(metric(out, "peat_ghg_balance").result, { value, low, high, unit: "t CO₂-Äq./ha·a", confidence: "low" });
+      assert.deepEqual(metric(out, "peat_carbon_stock").result, { value: 420, unit: "t C/ha", confidence: "medium" });
+    }
+  }
+});
+
+const note = (name: string, values: CriterionValue[]) => {
+  const outcome = metric(peatClimateOutcomes("status_quo", values), name);
+  const modelled = outcome.result !== null && outcome.result !== "not_applicable";
+  return PEAT_CLIMATE_METHOD.metrics.find((m) => m.metric === name)!.cellNoteDe!(outcome.inputs, modelled);
+};
+const saxon = (peat: number, organic: number, bog: number, clc: number) => [
+  cv("peat_share", peat), cv("peat_organic_unassessed_share", organic), cv("peat_bog_share", bog), cv("pv_land_cover", clc),
+];
+
+test("raised bog alone: the balance stays open, never 'no peat here', and the screen says Hochmoor (S3)", () => {
+  for (const clc of [211, 231, 312]) {
+    const values = saxon(0, 0, 0.6, clc);
+    for (const scenario of ["status_quo", "preserve"] as Scenario[]) {
+      const out = peatClimateOutcomes(scenario, values);
+      assert.equal(metric(out, "peat_ghg_balance").result, null);
+      assert.equal(metric(out, "peat_carbon_stock").result, null);
+    }
+    assert.match(note("peat_ghg_balance", values)!, /Hier liegt Hochmoor/);
+  }
+});
+
+test("fen beside raised bog: the fen share is modelled, the bog is named as left out", () => {
+  const values = saxon(0.5, 0, 0.2, 231);
+  const { result, inputs } = metric(peatClimateOutcomes("status_quo", values), "peat_ghg_balance");
+  assert.ok(result !== null && typeof result === "object");
+  close(result.value, grasslandBalance().value * 0.5);
+  assert.ok(inputs.some((v) => v.criterionId === "peat_bog_share"));
+  assert.match(note("peat_ghg_balance", values)!, /Hochmoor.*nicht enthalten/);
+});
+
+test("Saxon fen: a balance on farmland, none under forest, and no carbon stock either way (S4)", () => {
+  const field = peatClimateOutcomes("status_quo", saxon(1, 0, 0, 211));
+  assert.ok(typeof metric(field, "peat_ghg_balance").result === "object" && metric(field, "peat_ghg_balance").result !== null);
+  assert.equal(metric(field, "peat_carbon_stock").result, null);
+  assert.match(note("peat_carbon_stock", saxon(1, 0, 0, 211))!, /keinen Kohlenstoffvorrat/);
+  assert.equal(note("peat_ghg_balance", saxon(1, 0, 0, 211)), null);
+  assert.equal(metric(peatClimateOutcomes("status_quo", saxon(1, 0, 0, 312)), "peat_ghg_balance").result, null);
+  assert.match(note("peat_ghg_balance", saxon(1, 0, 0, 312))!, /Wald/);
+});
+
+test("a Saxon cell without any organic soil is not_applicable; Moorfolgeboden alone is open, with its reason", () => {
+  for (const o of peatClimateOutcomes("status_quo", saxon(0, 0, 0, 211))) assert.equal(o.result, "not_applicable");
+  assert.equal(metric(peatClimateOutcomes("status_quo", saxon(0, 0.4, 0, 211)), "peat_ghg_balance").result, null);
+  assert.match(note("peat_ghg_balance", saxon(0, 0.4, 0, 211))!, /Moorgley/);
 });
