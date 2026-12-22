@@ -1,6 +1,6 @@
 # Data source inventory
 
-**Version band:** `0.3.x` · **Status:** BKG, DWD and LfU Brandenburg **Confirmed, fetched and ingested** for the Uckermark; LBGR *Moorbodenkarte* and LfU ArcEGMO water balance **Confirmed, fetched and ingested** (2026-09-24); LfULG Sachsen Schutzgebiete **Confirmed and fetched** (2026-10-10, pending the owner's confirmation in review); BfN and OSM still gated — see §1 · **Last updated:** 2026-10-10
+**Version band:** `0.3.x` · **Status:** BKG, DWD and LfU Brandenburg **Confirmed, fetched and ingested** for the Uckermark; LBGR *Moorbodenkarte* and LfU ArcEGMO water balance **Confirmed, fetched and ingested** (2026-09-24); LfULG Sachsen Schutzgebiete **Confirmed and ingested** (2026-10-10, confirmed by the owner 2026-12-18); Thünen *Kulisse organischer Böden* **Confirmed and ingested** for Sachsen (2026-12-22); BfN and OSM still gated — see §1 · **Last updated:** 2026-12-22
 
 This is the gate `docs/architecture/roadmap-to-first-deployment.md` §2.2 and §3.1 requires before
 any dataset enters ingestion: `CLAUDE.md` §5 forbids asserting a licence that has not been
@@ -28,8 +28,8 @@ read at the source cited. Where that has not happened, the row says so.
 | LfU Brandenburg *Wasserhaushalt* 1991–2020 (ArcEGMO) | `dl-de/by-2-0` | **Yes**, with attribution, source and data date | **Confirmed and ingested** 2026-09-24 — water balance for the soil-and-water outcome (§2.10). *Keine Rückschlüsse auf liegenschaftsrechtliche Belange* |
 | LfU Brandenburg *Biotopkataster* (BBK) | `dl-de/by-2-0` per metadata; **CC BY 4.0** per the archive's documentation — to settle with LfU | **Yes** under either licence, with attribution + change notice | **Confirmed and ingested** 2026-09-28 under the owner's delegation of that day — nature capital as categories (§2.12). Selective outside FFH areas and Großschutzgebiete |
 | LfULG Sachsen Schutzgebiete (LUIS-Download) | `dl-de/by-2-0` per the GDI-DE record of the LfULG service; the archives themselves say *öffentlich zugänglich*, cite on publication | **Yes**, with attribution + change notice | **Confirmed and fetched** 2026-10-10 under the owner's instruction to add Sachsen (ADR-0012), pending confirmation in review — protection exclusions and Prüfhinweise for Sachsen (§2.13) |
-| Thünen *Kulisse organischer Böden* (national peat map) | **CC BY 4.0**, read in the OpenAgrar record 2026-12-18 | **Yes**, with attribution + change notice | **Research row, proposed** (§2.14, `docs/domain/decision-memo-sachsen-nature.md` S1) — Sachsen's peat; not in the manifest |
-| LfULG Sachsen *Biotope und Lebensraumtypen* (`bt_lrt`) | `dl-de/by-2-0`, read in the archive and the dataset record 2026-12-18 | **Yes**, with attribution + change notice | **Research row, proposed** (§2.14, memo S6) — Sachsen's habitat; not in the manifest |
+| Thünen *Kulisse organischer Böden* (national peat map) | **CC BY 4.0**, read in the OpenAgrar record 2026-12-18 | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-22 for Sachsen (§2.19, `docs/domain/decision-memo-sachsen-nature.md` S1) — peat share for climate and rewetting; no carbon stock |
+| LfULG Sachsen *Biotope und Lebensraumtypen* (`bt_lrt`) | `dl-de/by-2-0`, read in the archive and the dataset record 2026-12-18 | **Yes**, with attribution + change notice | **Adopted by the owner 2026-12-22, not yet built** (§2.14, memo S6) — Sachsen's habitat; not in the manifest until its load step exists |
 | LfULG Sachsen *Selektive Biotopkartierung* (SBK2/SBK3, 1994–2008) | **None named** for the archives; the notes ask for *"mit Erlaubnis"* | **No**, until LfULG confirms | **Research row** (§2.14, memo S6) — not proposed |
 | LfULG KliWES 3.0 percolation (GWN-Viewer export) | **Not confirmed** for this export | Not established | **Research row** (§2.14, memo S8) — not proposed |
 | MLEUV *Digitales Feldblockkataster* 2027 | `dl-de/by-2-0` | **Yes**, with attribution + change notice | **Confirmed and ingested** 2026-12-10 (G9, `agripv-v1`) — Agri-PV class (§2.16) |
@@ -357,7 +357,7 @@ resolution finer than a hex cell.
 | | |
 |---|---|
 | Publisher | Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg (LBGR) |
-| Use in sela | `peat_share`, `peat_soil_class`, `peat_carbon_stock` → `peat-climate-ipcc2013-v1` |
+| Use in sela | `peat_share`, `peat_soil_class`, `peat_carbon_stock` → `peat-climate-ipcc2013-v2` |
 | Service | `https://inspire.brandenburg.de/services/moorkarte_wfs`, WFS 2.0.0, native **EPSG:25833** for all 11 feature types (reprojected to 25832 on load) |
 | Layers to fetch | `app:bodentyp_2021` (fields `Bezeichnung`, `Kurzzeichen`, `Jahresscheibe`) and `app:kohlenstoff_2021` (fields `Wert` — a string, e.g. *"< 0,5"* — `Wert_gerundet`, `Einheit` = *"kg/m²"*, `Jahresscheibe`). The service also offers *Moormächtigkeit* and *Substrat* for 19xx, 2013 and 2021, and the survey points (`app:ausgangsdaten`) |
 | Metadata | `https://geoportal.brandenburg.de/gs-json/xml?fileid=9fdadef8-7b69-415f-b405-afb129411de3` — *"WFS Moorbodenkarte BB (WFS-MBK)"*; created 2021-01-14, revised **2023-07-18** |
@@ -366,6 +366,14 @@ resolution finer than a hex cell.
 | Licence | **`dl-de/by-2-0`**, from the service's own `AccessConstraints`: *"Es gelten die Bedingungen der Datenlizenz Deutschland – Namensnennung – Version 2.0 … Als Bezeichnung des Bereitstellers ist „© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg" anzugeben."* The metadata record words it the same way and gives the example *"© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg (LBGR), dl-de/by-2-0, (Daten geändert)"* |
 | Uckermark coverage | **Verified** by a GetFeature over 53.0–53.5° N, 13.5–14.2° E: carbon polygons from *"< 0,5"* to 110 kg/m², soil classes including `KV3` *sehr mächtige Erd- und Mulmniedermoore (> 12 dm)* and `HN3` *sehr mächtige ungenutzte Moore* |
 | Evidence | GetCapabilities, DescribeFeatureType, GetFeature and the metadata record, all read 2026-09-24 |
+
+**Corrected 2026-12-22: the carbon layer was cut off.** The service returns at most 300 000 features per
+request (`CountDefault`) without an error. `app:kohlenstoff_2021` has 341 365, and every load since the
+whole Land was fetched (2026-10-10) kept only the first 300 000. The 41 365 missing polygons (53 382 of
+395 577 ha) lie in Elbe-Elster (34 674 ha), Oberspreewald-Lausitz, Spree-Neiße, Dahme-Spreewald, Cottbus
+and Teltow-Fläming, where peat cells read *noch nicht modelliert* for the carbon stock or a value that is
+too low. The Uckermark, the peat shares and the greenhouse-gas balances were not affected.
+`ingest/01_fetch.sh` now fetches in pages, and keeps a layer only if its feature count is the service's own.
 
 **Soil-type classes.** A statewide GetFeature on `app:bodentyp_2021` returned 199 266 features in
 29 classes: `KV1`–`KV3`, `HN1`–`HN3`, `GH` *Moorgleye*, `GM` *Anmoorgleye*, `GG` *Gleye*,
@@ -484,10 +492,12 @@ from it says so through the source's version.
 **"Nicht rechtsverbindlich" belongs in the interface** — as for Brandenburg (§2.8): recorded in
 `source.version`, rendered through the source notice, part of U6.
 
-### 2.14 Research rows for Sachsen — peat, water, habitat (not confirmed, not in the pipeline)
+### 2.14 Research rows for Sachsen — peat, water, habitat
 
-Sachsen ships with suitability and energy only; climate, water and habitat stay *noch nicht
-eingelesen* until one of these passes the gate (`docs/product/roadmap-planning-tool.md` A4, U3).
+*Updated 2026-12-22:* the owner decided S1–S8 of the memo. The peat map is in the pipeline (§2.19); the
+habitat data are adopted and not yet built; water has no confirmed source, so it stays *noch nicht
+modelliert* (`docs/product/roadmap-planning-tool.md` A4, U3).
+
 A first search on 2026-10-10 named the candidates. They were read at source on 2026-12-18 and the
 files checked on 2026-12-22; the decisions they need are S1–S8 of
 `docs/domain/decision-memo-sachsen-nature.md`, the quotes, checksums and cell counts are in
@@ -584,6 +594,21 @@ three use `dl-de/by-2-0`; the attributions are in `ingest/seed_real_sources.sql`
 a WFS, a coverage service has no `Last-Modified`, so what is pinned is the request. A later fetch is
 not compared with an earlier hash automatically.
 
+### 2.19 Thünen *Kulisse organischer Böden* → peat soils, Sachsen — confirmed 2026-12-22
+
+| Field | Value |
+|---|---|
+| Use in sela | `peat_share`, `peat_bog_share`, `peat_organic_unassessed_share` for Sachsen → `peat-climate-ipcc2013-v2` and the restore option `peat_rewetting` (`docs/domain/decision-memo-sachsen-nature.md` S1–S5) |
+| Artefact | `Thuenen_Kulisse_OrgBoeden_v1.zip` from the OpenAgrar record `openagrar_mods_00087123` (DOI `10.3220/DATA20230510130443-0`), 192 399 082 bytes, files of 2023-08-04, Shapefile, EPSG:25832, all of Germany |
+| Licence | **CC BY 4.0**, in the record's rights fields; the archive's readme names none |
+| Pin | sela's own sha256 `f2544a93…c98a424` (fetch kind `pinned-file`). The MD5 in the record is not the file's, and the server names no `Content-Length`; the Saxon class areas equal Working Paper 212, Tab. 6 |
+| Classes | `KAT_KURZ`: `NH`, `DK_FL_NH`, `DK_MA_NH` → peat; `HH` → raised bog, not modelled; `MF` → organic, not assessed. Any other value stops the run |
+| Limits | No carbon stock. 3 609 ha of the Saxon fen has no known thickness. Scale 1:10 000 to 1:50 000. Confidence `low` |
+| Comparability | It draws peat differently from the LBGR map (§2.9). Values from the two Länder are not comparable, and the method page says so |
+
+Loaded by `ingest/real/15b_moorkulisse.sh` (field `BL = sn`, inside the region's extent), sampled by
+`ingest/real/20a_sample_peat.sql`. The file covers Germany, but it is adopted for Sachsen only.
+
 ### 2.4 OpenStreetMap via Geofabrik — basemap, settlement geometry
 
 | | |
@@ -621,6 +646,7 @@ licence verified and then not attributed is worse than one never used.
 | LfU Brandenburg — **`moor_bfap`** | **`Daten des Landesamtes für Umwelt Brandenburg, Moorböden mit besonderer Funktionsausprägung, Stand 18.03.2022, dl-de/by-2-0 (Daten verändert)`** | The documentation's *"Präsentation mit Erlaubnisvermerk Quelle: „Daten des Landesamtes für Umwelt“ … sowie Stand der Daten"* (read 2026-12-14, §2.18) |
 | LFB — **Forstgrunddaten: Waldflächen** | **`Landesbetrieb Forst Brandenburg, Forstgrunddaten: Waldflächen, dl-de/by-2-0 (Daten verändert)`** | The metadata record's *"Quellenvermerk: Landesbetrieb Forst Brandenburg"* (read 2026-12-14, §2.18). A share per cell is an alteration |
 | LfULG Sachsen | **`© Sächsisches Landesamt für Umwelt, Landwirtschaft und Geologie (LfULG) dl-de/by-2-0 (Daten verändert)`**, licence linked to `https://www.govdata.de/dl-de/by-2-0` | The source wording from the GDI-DE record of the LfULG service (read 2026-10-10); the archives ask for the publisher and the editing department to be cited on publication (§2.13). A per-cell covered share is an alteration. |
+| Thünen-Institut — **Kulisse organischer Böden** | **`Wittnebel, Frank, Tiemeyer (Thünen-Institut, 2023): Aktualisierte Kulisse organischer Böden in Deutschland, CC BY 4.0 (Daten verändert)`**, licence linked to `https://creativecommons.org/licenses/by/4.0/` | The record prescribes no wording, so this follows CC BY 4.0 §3(a): creators, title, licence with link, and that the data were changed. The source row links the DOI. A share per cell is an alteration (§2.19) |
 | DWD | `Quelle: Deutscher Wetterdienst` (text form; the DWD logo is an accepted alternative) | Per §7 DWD-Gesetz. To be placed **immediately at the DWD information used**. For substantial modification DWD expects at minimum to be named in a central source list or the Impressum, together with a change notice — DWD's own examples include *"Datenbasis: Deutscher Wetterdienst, Einzelwerte gemittelt"*, which is precisely what sampling a 1 km grid onto hex cells is. The dataset additionally carries its own required citation: `DWD Climate Data Center (CDC): Gridded annual sum of incoming shortwave radiation (global radiation) on the horizontal plain for Germany based on ground and satellite measurements, Version V003, <current year>.` |
 | OSM | `© OpenStreetMap contributors` with the data made clear to be available under the Open Database License — linking to `https://www.openstreetmap.org/copyright` satisfies the latter for a browsable map; printed works must carry the full URL | ADR-0003 already records this as a standing duty on **every screen and every export**. Distributing OSM in data form requires naming and linking the licence directly. |
 
@@ -909,6 +935,18 @@ what the public is told about real land.
 
 Entries record what was actually fetched and read, so a later session does not repeat a dead end or
 mistake an attempt for a confirmation.
+
+### 2026-12-22, Thünen peat map confirmed and loaded (§2.19); LBGR carbon layer found cut off (§2.9)
+
+- **Owner's decision:** S1–S8 of `docs/domain/decision-memo-sachsen-nature.md`. The licence and the file were
+  read on 2026-12-18; quotes and checksums in `docs/domain/evidence/2026-12-22-sachsen-nature/README.md`.
+- **Loaded** from the file fetched on 2026-12-18, checked against the pinned sha256. **Not verified:** the
+  download by `ingest/01_fetch.sh` itself, because `www.openagrar.de` reset every connection from the
+  build environment on 2026-12-22. The fetch kind was tested against a local server.
+- **Brandenburg unchanged:** the whole Uckermark run with the old and the new code on the same inputs gives
+  identical values, outcomes and restore findings, row for row.
+- **The LBGR service was counted** (`resultType=hits`): 199 266 soil polygons, as loaded, and 341 365 carbon
+  polygons, of which only 300 000 had been loaded. The six LfU protected-area layers are complete.
 
 ### 2026-12-18 to 2026-12-22, Sachsen peat, habitat and water research (§2.14)
 

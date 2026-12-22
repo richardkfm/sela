@@ -25,11 +25,42 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
-### Added — Decision memo: peat, habitat and water for Sachsen (2026-12-22, proposed)
+### Added — Peat climate and peat rewetting for Sachsen (2026-12-22)
 
-- `docs/domain/decision-memo-sachsen-nature.md` asks the owner for eight decisions (S1–S8) that would
-  close Sachsen's gap. It proposes the Thünen peat map (CC BY 4.0) and the LfULG biotope data
-  (`dl-de/by-2-0`), and leaves water open until LfULG confirms a licence. Evidence in
+Phase 1 of `docs/domain/decision-memo-sachsen-nature.md`, whose S1–S8 the owner decided as recommended.
+
+- **New source:** the Thünen *Kulisse organischer Böden* (CC BY 4.0), for Sachsen only
+  (`docs/data/sources.md` §2.19). New steps `15b_moorkulisse.sh` and `20a_sample_peat.sql`; the latter
+  now samples the peat shares for both Länder. A soil class it does not know stops the run.
+- **`peat-climate-ipcc2013-v2`** replaces v1. Fen in Sachsen has a greenhouse-gas balance on cropland and
+  grassland. Raised bog, the new criterion `peat_bog_share`, stays *noch nicht modelliert*, and so does
+  the carbon stock, which the Saxon map does not give. **Brandenburg's values do not change.**
+- **`restore-options-v4`:** peat rewetting is offered on fen in Sachsen; on raised bog alone it is *nicht
+  geprüft*. The other four options stay Brandenburg-only.
+- **The comparison page gives a reason** where a cell's carbon stock or balance is *noch nicht
+  modelliert*, and says so when a number leaves raised bog out. This applies to both Länder.
+- The export has a new column, `hochmoor_anteil`.
+- **New fetch kind `pinned-file`:** checked by sha256, and no request if the file is already in place.
+
+**After updating,** climate stays empty until each installed region is materialised anew. Regions in
+Brandenburg: `pnpm db:materialize -- --region=<id> --steps=outcomes`. Regions in Sachsen: run the ingest
+again, then the whole materialisation.
+
+### Fixed — Missing peat carbon in southern Brandenburg (2026-12-22)
+
+- The LBGR service stops at 300 000 features without an error, and sela took that for the whole carbon
+  layer of 341 365. Peat cells in Elbe-Elster, Oberspreewald-Lausitz, Spree-Neiße, Dahme-Spreewald, Cottbus
+  and Teltow-Fläming therefore showed no carbon stock, or too little. Greenhouse-gas balances and the
+  Uckermark were not affected (`docs/data/sources.md` §2.9).
+- `ingest/01_fetch.sh` now fetches WFS layers in pages and refuses a layer that is incomplete or has a
+  feature twice.
+- **After updating:** run the ingest again for Brandenburg as a whole and for these Landkreise.
+
+### Added — Decision memo: peat, habitat and water for Sachsen (2026-12-22)
+
+- `docs/domain/decision-memo-sachsen-nature.md` asked the owner for eight decisions (S1–S8) that would
+  close Sachsen's gap; decided the same day, see above. It proposes the Thünen peat map (CC BY 4.0) and
+  the LfULG biotope data (`dl-de/by-2-0`), and leaves water open until LfULG confirms a licence. Evidence in
   `docs/domain/evidence/2026-12-22-sachsen-nature/`.
 - `docs/data/sources.md` §2.14 rewritten from what was read at source; it corrects three statements of
   2026-10-10. **No source was confirmed, and neither the app nor the ingest changed.**

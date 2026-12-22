@@ -87,9 +87,10 @@ To un-block a dataset:
    outputs may be published (`docs/data/sources.md`'s "What Confirmed requires" section).
 2. Update that dataset's row in `docs/data/sources.md` to `Confirmed`, and its entry in
    `sources.manifest.json` to `"status": "confirmed"`, in the same change.
-3. Give it a `fetch` block in `sources.manifest.json` pinning the exact artefact. Three shapes
-   exist — `single-file` (one URL, `pinnedBytes`, and `pinnedLastModified` or `publisherMd5`),
-   `annual-series` (a filename template over a year range), and `wfs` (an endpoint, layer names
+3. Give it a `fetch` block in `sources.manifest.json` pinning the exact artefact. The common shapes
+   are — `single-file` (one URL, `pinnedBytes`, and `pinnedLastModified` or `publisherMd5`),
+   `pinned-file` (one URL and `pinnedSha256`, for a server that states no size; a file already in
+   place with that checksum is used without a request), `annual-series` (a filename template over a year range), and `wfs` (an endpoint, layer names
    and a WGS 84 bbox; each layer lands in its own GeoPackage, with its feature count and sha256 in
    the provenance file). A source that fits none needs a new `kind` handled in `01_fetch.sh`'s
    `case`; confirming a licence is necessary but not sufficient.

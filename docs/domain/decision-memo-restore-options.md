@@ -228,6 +228,9 @@ R1, unchanged:
 
 ## 7. Sachsen — K8
 
+*Amended 2026-12-22 (`decision-memo-sachsen-nature.md` S5): Sachsen now has a peat map, and
+`peat_rewetting` is checked there. K8 still holds for the other four options.*
+
 There is no DFBK, peat map or floodplain map for Sachsen (`sources.md` §2.14). Restore was scoped to
 Brandenburg (O1). CLC 312 exists in Sachsen, so `forest_conversion` could technically run there.
 Its context (the 69 % pine share and the funding figures) is Brandenburg's.

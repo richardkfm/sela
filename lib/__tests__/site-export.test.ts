@@ -16,7 +16,7 @@ const finding = (optionId: RestoreOptionUnitRow["optionId"], status: RestoreOpti
   spatialUnitId: "u",
   optionId,
   status,
-  catalogueVersion: "restore-options-v3",
+  catalogueVersion: "restore-options-v4",
   inputs: [],
 });
 

@@ -16,6 +16,12 @@ export interface CitedFactor {
   readonly citation: string;
 }
 
+/** A criterion value as a note reads it: which one, and how much. */
+export interface ReadValue {
+  readonly criterionId: string;
+  readonly value: number;
+}
+
 /** How one metric of a method is named and read on screen. */
 export interface OutcomeMetricInfo {
   readonly metric: string;
@@ -34,6 +40,12 @@ export interface OutcomeMetricInfo {
   readonly siteAggregation: "sum_per_ha" | "area_mean";
   /** What this metric's range means (ADR-0008 §2), for metrics that carry one. */
   readonly rangeDe?: string;
+  /**
+   * One line for one cell, from the values the status quo was computed from:
+   * why it stays *noch nicht modelliert* here, or what its number leaves out.
+   * Null where there is nothing to add.
+   */
+  readonly cellNoteDe?: (inputs: readonly ReadValue[], modelled: boolean) => string | null;
 }
 
 export interface OutcomeMethod {

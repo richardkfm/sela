@@ -49,9 +49,11 @@ if [ "$MODE" = "real" ]; then
   # The Land's own sources (lib/pilot-region.ts LAENDER, docs/data/sources.md).
   case "$LAND_AGS" in
     12) LAND_SOURCES="lfu-bb-schutzgebiete lbgr-bb-moorbodenkarte lfu-bb-biotopkataster lfu-bb-wasserhaushalt mleuv-bb-dfbk mleuv-bb-antragsdaten mluk-bb-gloez2-moor lgb-bb-alkis-bodenschaetzung lfu-bb-uesg lfu-bb-auenboeden lfu-bb-moor-bfap lfb-bb-waldflaechen lbgr-bb-erosion"
-        PROTECTION_SOURCE="lfu-bb-schutzgebiete" ;;
-    14) LAND_SOURCES="lfulg-sn-schutzgebiete"
-        PROTECTION_SOURCE="lfulg-sn-schutzgebiete" ;;
+        PROTECTION_SOURCE="lfu-bb-schutzgebiete"
+        PEAT_SOURCE="lbgr-bb-moorbodenkarte" ;;
+    14) LAND_SOURCES="lfulg-sn-schutzgebiete thuenen-kulisse-orgboeden"
+        PROTECTION_SOURCE="lfulg-sn-schutzgebiete"
+        PEAT_SOURCE="thuenen-kulisse-orgboeden" ;;
     *) echo "No Land configured for AGS prefix '$LAND_AGS' — add it to lib/pilot-region.ts LAENDER, ingest/real/14_protection.sh, 19_regions.sh and here." >&2; exit 1 ;;
   esac
   echo "== real ingest run: $PILOT_REGION (Land $LAND_AGS) =="
@@ -94,7 +96,8 @@ if [ "$MODE" = "real" ]; then
     "$SCRIPT_DIR/real/15_moorkarte.sh"
     "$SCRIPT_DIR/real/16_wasserhaushalt.sh"
   else
-    echo "peat and water balance: no confirmed source for Land $LAND_AGS (docs/data/sources.md §2.14) — climate and water stay 'noch nicht eingelesen'"
+    "$SCRIPT_DIR/real/15b_moorkulisse.sh"
+    echo "water balance: no confirmed source for Land $LAND_AGS (docs/data/sources.md §2.14) — water stays 'noch nicht modelliert'"
   fi
   "$SCRIPT_DIR/real/17_municipalities.sh"
   if [ "$LAND_AGS" = 12 ]; then
@@ -111,6 +114,8 @@ if [ "$MODE" = "real" ]; then
   "$SCRIPT_DIR/real/19_regions.sh"
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pilot_region="$PILOT_REGION" -v protection_source="$PROTECTION_SOURCE" \
     -f "$SCRIPT_DIR/real/20_sample.sql"
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pilot_region="$PILOT_REGION" -v peat_source="$PEAT_SOURCE" \
+    -f "$SCRIPT_DIR/real/20a_sample_peat.sql"
   if [ "$LAND_AGS" = 12 ]; then
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pilot_region="$PILOT_REGION" -f "$SCRIPT_DIR/real/20b_sample_nature.sql"
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pilot_region="$PILOT_REGION" -f "$SCRIPT_DIR/real/20c_sample_agripv.sql"

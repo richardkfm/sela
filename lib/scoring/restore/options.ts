@@ -17,7 +17,7 @@
 import { AGRIPV_FARMLAND, farmlandCategory } from "../agripv-rules";
 import type { CriterionValue, RestoreOptionId } from "../types";
 
-export const RESTORE_CATALOGUE_VERSION = "restore-options-v3";
+export const RESTORE_CATALOGUE_VERSION = "restore-options-v4";
 
 /** `not_applicable`: checked, the land type is absent. `not_checked`: an input has no value for this cell. */
 export type RestoreOptionStatus = "applies" | "not_applicable" | "not_checked";
@@ -47,6 +47,8 @@ export interface CitedText {
   readonly topicDe: string;
   readonly textDe: string;
   readonly sourceDe: string;
+  /** Set where the text is about one Land's data: shown only for cells of that Land. */
+  readonly onlyLandAgs?: string;
 }
 
 export interface RestoreOption {
@@ -128,9 +130,10 @@ const PEAT_REWETTING: RestoreOption = {
     "Der Wasserstand eines entwässerten Moorbodens wird bis nahe an die Oberfläche angehoben. Klimawirkung nach " +
     "den IPCC-Standardfaktoren für wiedervernässte, nährstoffreiche Moore; der Übergang dorthin ist nicht modelliert.",
   appliesWhereDe:
-    "wo die Moorbodenkarte des LBGR (2021) Moorboden in der Zelle zeigt. Moorgley, Anmoorgley und nicht " +
-    "eingestufte Böden fasst die Karte in einer Klasse zusammen; dort ist nicht geprüft, ob die Option zutrifft.",
-  criteria: ["peat_share", "peat_organic_unassessed_share", ...PEAT_FACTS],
+    "wo die Bodenkarte des Landes Moorboden in der Zelle zeigt: in Brandenburg die Moorbodenkarte des LBGR (2021), " +
+    "in Sachsen Niedermoor in der Kulisse organischer Böden des Thünen-Instituts (2023). Auf Moorgley, Anmoorgley, " +
+    "nicht eingestuften Böden und sächsischem Hochmoor ist nicht geprüft, ob die Option zutrifft.",
+  criteria: ["peat_share", "peat_organic_unassessed_share", "peat_bog_share", ...PEAT_FACTS],
   target: {
     topicDe: "Zielbild",
     textDe:
@@ -173,6 +176,7 @@ const PEAT_REWETTING: RestoreOption = {
         "auf Suchräume für Erhaltungs- und Entwicklungsmaßnahmen liefern“, ist aber keine Rangfolge für die " +
         "Wiedervernässung. „Für weitergehende Planungen ist es wichtig, diese Bewertungen immer vor Ort zu überprüfen.“",
       sourceDe: "LfU Brandenburg, Dokumentation Moorböden mit besonderer Funktionsausprägung (04.04.2022)",
+      onlyLandAgs: BRANDENBURG,
     },
   ],
   notModelled: [
@@ -187,11 +191,20 @@ const PEAT_REWETTING: RestoreOption = {
     const byId = byCriterion(values);
     const peat = byId.get("peat_share");
     const organic = byId.get("peat_organic_unassessed_share");
-    const inputs = present(peat, organic);
+    // Raised bog (decision-memo-sachsen-nature.md S3, S5): only Sachsen's map tells it apart.
+    const bog = byId.get("peat_bog_share");
+    const inputs = present(peat, organic, bog);
     if (peat === undefined) {
       return { status: "not_checked", inputs, reasonDe: "für dieses Gebiet liegt keine Moorbodenkarte vor" };
     }
     if (peat.value > 0) return { status: "applies", inputs: [peat], reasonDe: null };
+    if (bog !== undefined && bog.value > 0) {
+      return {
+        status: "not_checked",
+        inputs,
+        reasonDe: "hier liegt Hochmoor; die Option ist bisher nur für Niedermoor ausgearbeitet",
+      };
+    }
     if (organic !== undefined && organic.value === 0) {
       return { status: "not_applicable", inputs, reasonDe: "laut Moorbodenkarte kein Moorboden in dieser Zelle" };
     }

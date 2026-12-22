@@ -9,7 +9,9 @@ const LIST = { margin: "0.15rem 0 0", paddingLeft: "1.2rem" } as const;
 const HEAD = { margin: "0.4rem 0 0", fontSize: "0.85rem", fontWeight: 600 } as const;
 const SOURCE = { color: "var(--text-secondary)", fontSize: "0.8rem" } as const;
 
-export function RestoreOptionDetails({ option }: { option: RestoreOption }) {
+/** `landAgs`: the cell's Land, so a text about another Land's data is left out; without it (method page) all are shown. */
+export function RestoreOptionDetails({ option, landAgs }: { option: RestoreOption; landAgs?: string | null }) {
+  const context = option.context.filter((c) => !landAgs || !c.onlyLandAgs || c.onlyLandAgs === landAgs);
   return (
     <div style={{ fontSize: "0.85rem" }}>
       <p style={{ margin: "0.2rem 0 0" }}>
@@ -28,11 +30,11 @@ export function RestoreOptionDetails({ option }: { option: RestoreOption }) {
           </ul>
         </>
       )}
-      {option.context.length > 0 && (
+      {context.length > 0 && (
         <>
           <p style={HEAD}>Dazu gehört</p>
           <ul style={LIST}>
-            {option.context.map((c) => (
+            {context.map((c) => (
               <li key={`${c.topicDe}:${c.textDe}`}>
                 {c.topicDe}: {c.textDe} <span style={SOURCE}>({c.sourceDe})</span>
               </li>

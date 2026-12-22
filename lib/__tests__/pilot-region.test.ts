@@ -32,6 +32,6 @@ describe("region ids (ADR-0012)", () => {
 
   it("knows which outcome inputs each Land has a source for", () => {
     assert.deepEqual(LAENDER["12"]!.outcomeSources, { peat: true, water: true, habitat: true });
-    assert.deepEqual(LAENDER["14"]!.outcomeSources, { peat: false, water: false, habitat: false });
+    assert.deepEqual(LAENDER["14"]!.outcomeSources, { peat: true, water: false, habitat: false });
   });
 });

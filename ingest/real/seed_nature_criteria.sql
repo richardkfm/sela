@@ -1,6 +1,7 @@
 -- Criterion definitions for the outcome methods of docs/domain/scoring-criteria.md §4
--- (peat-climate-ipcc2013-v1, water-arcegmo-v2), decided by the project owner on
--- 2026-09-24.
+-- (peat-climate-ipcc2013-v2, water-arcegmo-v2), decided by the project owner on
+-- 2026-09-24. The peat shares come from one map per Land; each criterion_value
+-- names its own source, the definition the first one (as for protection).
 --
 -- These are INPUTS TO OUTCOMES, not suitability criteria. They carry no weight:
 -- weight is 0 and applies_to names scenarios, never a technology, so
@@ -15,11 +16,17 @@
 
 INSERT INTO criterion_definition (id, name_en, name_de, source_id, direction, weight, is_hard_constraint, applies_to, unit, method_version)
 VALUES
-  ('peat_share', 'Share of the cell on peat soil (LBGR 2021)', 'Flächenanteil Moorboden (LBGR 2021)',
+  ('peat_share', 'Share of the cell on peat soil (Brandenburg: LBGR 2021; Sachsen: fen only, Thünen-Institut 2023)',
+   'Flächenanteil Moorboden (Brandenburg: LBGR 2021; Sachsen: nur Niedermoor, Thünen-Institut 2023)',
    'lbgr-bb-moorbodenkarte', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'Flächenanteil', 'nature-v1'),
-  ('peat_organic_unassessed_share', 'Share on Moorgley, Anmoorgley or unclassified soil (not modelled in v1)',
-   'Flächenanteil Moor-/Anmoorgley oder unklassifiziert (in v1 nicht modelliert)',
+  ('peat_organic_unassessed_share', 'Share on Moorgley, Anmoorgley or unclassified soil (not modelled)',
+   'Flächenanteil Moor-/Anmoorgley oder unklassifiziert (nicht modelliert)',
    'lbgr-bb-moorbodenkarte', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'Flächenanteil', 'nature-v1'),
+  -- decision-memo-sachsen-nature.md S3: raised bog is peat, but the method's
+  -- factors are for nutrient-rich peat. Written only where the map tells it apart.
+  ('peat_bog_share', 'Share of the cell on raised bog (not modelled; Sachsen, Thünen-Institut 2023)',
+   'Flächenanteil Hochmoor (nicht modelliert; Sachsen, Thünen-Institut 2023)',
+   'thuenen-kulisse-orgboeden', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 'Flächenanteil', 'nature-v2'),
   ('peat_carbon_stock', 'Organic carbon stock in peat soil, 2021 potential (LBGR)', 'Kohlenstoffvorrat im Moorboden, potentiell 2021 (LBGR)',
    'lbgr-bb-moorbodenkarte', 'non_monotonic', 0, false, ARRAY['status_quo', 'preserve', 'restore'], 't C/ha', 'nature-v1'),
   ('water_percolation', 'Percolation, 1991–2020 mean (ArcEGMO)', 'Versickerung, Mittel 1991–2020 (ArcEGMO)',
@@ -86,3 +93,10 @@ DELETE FROM criterion_definition WHERE id LIKE 'water\_wet\_ref%';
 -- Tables 373/375 was settled in the German edition (scoring-criteria.md §4.7).
 DELETE FROM outcome WHERE method_version = 'afforestation-carbon-nir2026-v1';
 DELETE FROM outcome_method WHERE method_version = 'afforestation-carbon-nir2026-v1';
+
+-- Retired with peat-climate-ipcc2013-v1 (2026-12-22): v2 reads Sachsen's peat map
+-- too and leaves raised bog open (scoring-criteria.md §4.1). Brandenburg's values
+-- are the same under v2; a Land ingested under v1 shows them again after
+-- `pnpm db:materialize -- --region=<id> --steps=outcomes`.
+DELETE FROM outcome WHERE method_version = 'peat-climate-ipcc2013-v1';
+DELETE FROM outcome_method WHERE method_version = 'peat-climate-ipcc2013-v1';

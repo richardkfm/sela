@@ -37,6 +37,19 @@ slightly at the edge.
 *Suchraumkulisse Moorrenaturierung* (`Moorkulisse.zip`; no thickness) · *Fachkulisse GLÖZ 2* (record only,
 no download found) · BK50 (humus classes per horizon, no carbon stock).
 
+**As loaded, 2026-12-22** (`ingest/run.sh` for `sachsen-14`, 706 488 cells clipped to the Land):
+
+| Dominant CLC5 class | Cells with fen or covered fen | Cells with raised bog |
+|---|---|---|
+| 211 Ackerland | 2 836 | 11 |
+| 231 Wiesen und Weiden | 5 240 | 54 |
+| 311–313 Wald | 7 446 | 1 672 |
+| other | 1 715 | 102 |
+| **all** | **17 237** (13 842 ha) | **1 839** (954 ha), 410 of them with fen too |
+
+Rewetting: 17 237 cells *Voraussetzung liegt vor*, 670 718 *trifft nicht zu*, 18 533 *nicht geprüft* (raised
+bog or `MF` without fen). No cell with fen, raised bog or `MF` reads *trifft nicht zu*.
+
 ## 2. Habitat — LfULG
 
 | | |

@@ -98,9 +98,48 @@ fetch_one() {
         '{file:$f,url:$u,bytes:$b,upstreamLastModified:$m,sha256:$s}' >> "$RECORDS"
 }
 
+# For a source pinned by its sha256: a file already in place with that checksum
+# needs no request at all, so a run survives a publisher's server being down and
+# a file fetched by hand is accepted on the same terms. A download that does not
+# match the pin is discarded, never installed.
+fetch_pinned() {
+  url="$1"; dest="$2"; pinned_sha="$3"
+  mtime=""
+  if [ -f "$dest" ] && [ "$(sha256sum "$dest" | cut -d' ' -f1)" = "$pinned_sha" ]; then
+    echo "  present, sha256 matches: $(basename "$dest")"
+  else
+    echo "  fetching $(basename "$dest")"
+    curl -fsSL --retry 4 --retry-all-errors --retry-delay 2 --max-time 1800 -D "$dest.headers" -o "$dest.part" "$url" || {
+      rm -f "$dest.part" "$dest.headers"
+      echo "Download of $url failed; nothing written. The file can also be placed by hand at" >&2
+      echo "  $dest" >&2
+      echo "It is used only if its sha256 is $pinned_sha." >&2
+      exit 5
+    }
+    mtime=$(sed -n 's/^[Ll]ast-[Mm]odified: //p' "$dest.headers" | tr -d '\r' | tail -1)
+    rm -f "$dest.headers"
+    got=$(sha256sum "$dest.part" | cut -d' ' -f1)
+    if [ "$got" != "$pinned_sha" ]; then
+      rm -f "$dest.part"
+      echo "PIN MISMATCH for $url" >&2
+      echo "  manifest pins sha256 $pinned_sha, server sent $got." >&2
+      echo "  Re-read the row in docs/data/sources.md and re-pin deliberately." >&2
+      exit 4
+    fi
+    mv "$dest.part" "$dest"
+  fi
+  jq -n --arg f "$(basename "$dest")" --arg u "$url" --arg m "$mtime" \
+        --argjson b "$(wc -c < "$dest" | tr -d ' ')" --arg s "$pinned_sha" \
+        '{file:$f,url:$u,bytes:$b,upstreamLastModified:$m,sha256:$s}' >> "$RECORDS"
+}
+
 echo "== fetching '$SOURCE_ID' ($KIND) into $OUT_DIR =="
 
 case "$KIND" in
+  pinned-file)
+    fetch_pinned "$(q '.sources[$id].fetch.url')" "$OUT_DIR/$(q '.sources[$id].fetch.filename')" \
+      "$(q '.sources[$id].fetch.pinnedSha256')"
+    ;;
   single-file)
     URL=$(q '.sources[$id].fetch.url')
     NAME=$(q '.sources[$id].fetch.filename')
@@ -174,6 +213,14 @@ case "$KIND" in
     # returns different data therefore shows up as a provenance diff rather
     # than passing silently. Layers are fetched in the service's own CRS and
     # reprojected later by 02_reproject.sh like any other vector source.
+    #
+    # A WFS may stop at a limit of its own without saying so: the LBGR service
+    # returns at most 300 000 features (CountDefault), and until 2026-12-22 sela
+    # took that for its whole carbon layer of 341 365. So layers are fetched in
+    # pages, and a layer is kept only if it has as many features as the service
+    # counts and none of them twice. The count is the whole layer's, so
+    # bbox4326 must cover the layer; both WFS sources here do.
+    WFS_PAGING="--config OGR_WFS_PAGING_ALLOWED ON --config OGR_WFS_PAGE_SIZE 100000"
     ENDPOINT=$(q '.sources[$id].fetch.endpoint')
     BBOX=$(q '.sources[$id].fetch.bbox4326 | map(tostring) | join(" ")')
     q '.sources[$id].fetch.layers[]' > "$OUT_DIR/.layers.tmp"
@@ -191,20 +238,27 @@ case "$KIND" in
       for attempt in 1 2 3; do
         rm -f "$part"
         # shellcheck disable=SC2086
-        if ogr2ogr -f GPKG "$part" "WFS:$ENDPOINT" "$layer" -spat $BBOX -spat_srs EPSG:4326 -nlt PROMOTE_TO_MULTI -forceNullable \
+        if ogr2ogr $WFS_PAGING -f GPKG "$part" "WFS:$ENDPOINT" "$layer" -spat $BBOX -spat_srs EPSG:4326 -nlt PROMOTE_TO_MULTI -forceNullable \
           && ogrinfo -ro -so "$part" >/dev/null 2>&1; then
-          ok=1
-          break
+          expected=$(curl -fsS --max-time 120 "$ENDPOINT?service=WFS&version=2.0.0&request=GetFeature&typeNames=$layer&resultType=hits" | grep -o 'numberMatched="[0-9]*"' | tr -dc '0-9' || true)
+          received=$(ogrinfo -ro -dialect sqlite -sql "SELECT count(DISTINCT gml_id) AS n FROM \"$layer\"" "$part" 2>/dev/null | sed -n 's/^ *n (Integer[0-9]*) = //p')
+          total=$(ogrinfo -ro -dialect sqlite -sql "SELECT count(*) AS n FROM \"$layer\"" "$part" 2>/dev/null | sed -n 's/^ *n (Integer[0-9]*) = //p')
+          if [ -n "$expected" ] && [ "$received" = "$expected" ] && [ "$total" = "$expected" ]; then
+            ok=1
+            break
+          fi
+          echo "  $layer: incomplete — the service counts ${expected:-?} features, received ${total:-?} (${received:-?} distinct)" >&2
         fi
         echo "  $layer: attempt $attempt failed" >&2
         sleep $((attempt * 4))
       done
       if [ "$ok" -ne 1 ]; then
-        rm -f "$part" "$RECORDS" "$OUT_DIR/.layers.tmp"
+        rm -f "$part" "$part.aux.xml" "$RECORDS" "$OUT_DIR/.layers.tmp"
         echo "WFS layer $layer could not be fetched after 3 attempts; previous files left in place." >&2
         exit 5
       fi
       mv -f "$part" "$dest"
+      rm -f "$part.aux.xml"
       count=$(ogrinfo -ro -so -al "$dest" 2>/dev/null | sed -n 's/^Feature Count: //p' | awk '{s+=$1} END{print s+0}')
       sha=$(sha256sum "$dest" | cut -d' ' -f1)
       jq -n --arg f "$(basename "$dest")" --arg u "$ENDPOINT" --arg l "$layer" \

@@ -1,8 +1,8 @@
 # Decision memo — peat, habitat and water for Sachsen
 
-**Version band:** `0.3.x` · **Status:** **proposed — nothing here is decided or built.** Every row of
-§3 needs the owner's decision (`CLAUDE.md` §3: data sources, scoring, user-visible behaviour) ·
-**Last updated:** 2026-12-22 · Follows U3 of `docs/product/roadmap-planning-tool.md`
+**Version band:** `0.3.x` · **Status:** **S1–S8 decided by the owner on 2026-12-22 as recommended**
+("Confirmed, merge PR #29 and start with peat"). Phase 1 (peat) is built; Phase 2 (habitat) is
+decided and not yet built; water stays open (S8) · **Last updated:** 2026-12-22 · Follows U3 of `docs/product/roadmap-planning-tool.md`
 
 Sachsen shows *noch nicht eingelesen* for climate, water and habitat, because no source had passed
 the gate (`docs/data/sources.md` §2.14). The owner asked on 2026-12-18 for a plan to close that gap,
@@ -91,6 +91,8 @@ The BGR's national map of groundwater recharge stays excluded: its terms withhol
 
 ## 3. Decisions for the owner
 
+*Decided 2026-12-22: every row as recommended. What the build added to them is in §8.*
+
 | # | Question | Options | Recommendation |
 |---|---|---|---|
 | **S1** | Adopt the Thünen map as Sachsen's peat source? | Yes / wait | **Yes.** Open licence, full coverage, classes that fit. Pin it by sela's own sha256 and ask Thünen about the MD5 |
@@ -173,3 +175,21 @@ Not sent. They go out only if the owner sends them or asks for it.
   is quoted in the evidence file.
 - **Regression in Brandenburg.** Both phases touch shared SQL and wording. Brandenburg's counts are compared
   before and after.
+
+## 8. Phase 1 as built (2026-12-22)
+
+Method `peat-climate-ipcc2013-v2`, catalogue `restore-options-v4`. Choices made while building, for the
+owner's review:
+
+1. **A criterion of its own for raised bog.** `peat_bog_share` is written for Sachsen only, with no
+   weight. Without it the database could not tell a bog cell from a mineral one, and S3 asks for exactly
+   that.
+2. **Cells with fen and raised bog.** The balance covers the fen share. The screen says that the bog is
+   not in the number. This is how Moorgley beside peat was already treated.
+3. **Bog and rewetting.** On raised bog alone the option is *nicht geprüft*, with *Hochmoor* as the
+   reason: rewetting a bog is a real option, but its climate factors here are for nutrient-rich peat.
+4. **A reason for every open balance.** The comparison page now says why a cell's stock or balance is
+   *noch nicht modelliert* (forest, raised bog, Moorgley, no stock in the map). Brandenburg's cells get
+   these lines too; their numbers do not change.
+5. **Pin by checksum.** The new fetch kind `pinned-file` accepts a file only with sela's sha256, and
+   needs no download if that file is already in place.

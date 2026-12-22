@@ -309,7 +309,12 @@ export default async function CompareScenariosPage({ params }: { params: Promise
 
       {citedLines.length > 0 && (
         <Provenance
-          lines={citedLines.map((l) => ({ methodVersion: l.methodVersion!, metric: l.metric, labelDe: l.metricLabelDe! }))}
+          lines={citedLines.map((l) => ({
+            methodVersion: l.methodVersion!,
+            metric: l.metric,
+            labelDe: l.metricLabelDe!,
+            statusQuo: l.cells.status_quo?.kind ?? "not_modelled",
+          }))}
           inputs={inputs}
           definitionNames={new Map(definitions.map((d) => [d.id, d.nameDe]))}
           sources={new Map(sources.map((s) => [s.id, s]))}
@@ -358,7 +363,7 @@ function Provenance({
   definitionNames,
   sources,
 }: {
-  lines: readonly { methodVersion: string; metric: string; labelDe: string }[];
+  lines: readonly { methodVersion: string; metric: string; labelDe: string; statusQuo: OutcomeCell["kind"] }[];
   inputs: readonly OutcomeInputRow[];
   definitionNames: ReadonlyMap<string, string>;
   sources: ReadonlyMap<string, Parameters<typeof SourceAttribution>[0]["source"]>;
@@ -378,6 +383,13 @@ function Provenance({
             .filter((i) => i.methodVersion === line.methodVersion && i.metric === line.metric)
             .map((i) => [i.criterionValueId, i]),
         );
+        const note =
+          line.statusQuo === "not_applicable"
+            ? null
+            : (info?.cellNoteDe?.(
+                inputs.filter((i) => i.methodVersion === line.methodVersion && i.metric === line.metric && i.scenario === "status_quo"),
+                line.statusQuo === "value",
+              ) ?? null);
         return (
           <div key={`${line.methodVersion}/${line.metric}`} style={{ fontSize: "0.9rem" }}>
             <h3 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>{line.labelDe}</h3>
@@ -386,6 +398,12 @@ function Provenance({
               (<span className="tabular-nums">{line.methodVersion}</span>)
               {info?.rangeDe && <> · Bereich: {info.rangeDe}</>}
             </p>
+            {note && (
+              <p style={{ margin: "0.2rem 0" }}>
+                {line.statusQuo === "not_modelled" && <strong style={{ fontWeight: 600 }}>Warum noch nicht modelliert: </strong>}
+                {note}
+              </p>
+            )}
             {used.size === 0 ? (
               <p style={{ margin: 0, color: "var(--text-secondary)" }}>Für diese Fläche ohne Eingangswerte.</p>
             ) : (
@@ -469,7 +487,7 @@ function RestoreOptions({
                   })}
                 </ul>
               )}
-              {finding.status === "applies" && <RestoreOptionDetails option={option} />}
+              {finding.status === "applies" && <RestoreOptionDetails option={option} landAgs={context.landAgs} />}
             </li>
           );
         })}

@@ -74,9 +74,9 @@ export const LAENDER: Readonly<Record<string, LandConfig>> = {
     protectionSourceId: "lfulg-sn-schutzgebiete",
     protectionAuthorityDe: "LfULG Sachsen",
     searchExampleDe: "Görlitz",
-    // docs/product/roadmap-planning-tool.md A4: no Saxon or national source has
-    // passed the licence gate for these yet (sources.md §2.14).
-    outcomeSources: { peat: false, water: false, habitat: false },
+    // Peat since 2026-12-22 (decision-memo-sachsen-nature.md S1). Habitat is decided
+    // and not yet built (S6); water has no confirmed source (S8, sources.md §2.14).
+    outcomeSources: { peat: true, water: false, habitat: false },
     agripvLandClass: false,
   },
 };

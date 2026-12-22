@@ -65,6 +65,15 @@ test("peat rewetting is not checked — never 'does not apply' — on soils the 
   assert.match(noMap.reasonDe!, /keine Moorbodenkarte/);
 });
 
+test("raised bog alone is not checked, with Hochmoor as the reason; fen beside it applies (S3, S5)", () => {
+  const bogOnly = rewetting([cv("peat_share", 0), cv("peat_organic_unassessed_share", 0), cv("peat_bog_share", 0.7)]);
+  assert.equal(bogOnly.status, "not_checked");
+  assert.match(bogOnly.reasonDe!, /Hochmoor/);
+  assert.ok(bogOnly.inputs.some((v) => v.criterionId === "peat_bog_share"));
+  assert.equal(rewetting([cv("peat_share", 0.1), cv("peat_organic_unassessed_share", 0), cv("peat_bog_share", 0.7)]).status, "applies");
+  assert.equal(rewetting([cv("peat_share", 0), cv("peat_organic_unassessed_share", 0), cv("peat_bog_share", 0)]).status, "not_applicable");
+});
+
 test("an outcome row carries a restoration option only under restore", () => {
   const base = { spatialUnitId: UNIT, dimension: "climate", metric: "m", aggregated: null, methodVersion: "v" } as const;
   assert.equal(computeOutcomeRow({ ...base, scenario: "restore", restoreOption: "peat_rewetting" }).restoreOption, "peat_rewetting");

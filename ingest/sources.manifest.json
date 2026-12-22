@@ -118,6 +118,18 @@
         "$comment": "Confirmed 2026-09-24 by the project owner's decision to model peat climate (docs/domain/scoring-criteria.md §4.1). Licence read from the service's own GetCapabilities AccessConstraints: dl-de/by-2-0, provider credit '© Landesamt für Bergbau, Geologie und Rohstoffe Brandenburg'. Native EPSG:25833. The 2021 layers are a modelled state derived from a 10 m grid (docs/data/sources.md §2.9). Same bbox as lfu-bb-schutzgebiete (the whole Land since 2026-10-10, ADR-0012); clipped to the region at load time."
       }
     },
+    "thuenen-kulisse-orgboeden": {
+      "status": "confirmed",
+      "docRow": "Thünen Kulisse organischer Böden",
+      "licence": "CC BY 4.0",
+      "fetch": {
+        "kind": "pinned-file",
+        "url": "https://www.openagrar.de/api/v2/objects/openagrar_mods_00087123/derivates/openagrar_derivate_00053369/contents/Thuenen_Kulisse_OrgBoeden_v1.zip",
+        "filename": "Thuenen_Kulisse_OrgBoeden_v1.zip",
+        "pinnedSha256": "f2544a9330fe21ca7e86895cf1cb9b4ec2f7de79f0c47d65020697894c98a424",
+        "$comment": "Confirmed 2026-12-22 by the project owner (docs/domain/decision-memo-sachsen-nature.md S1), for Sachsen only. Licence read in the OpenAgrar record openagrar_mods_00087123: CC BY 4.0. Pinned by sela's own sha256 because the server names no Content-Length on HEAD and the MD5 in the record (27c6aabf…) is not the file's (d369645a…); the size, 192 399 082 bytes, and the Saxon class areas match the record and Working Paper 212, Tab. 6 (docs/data/sources.md §2.19). Shapefile, EPSG:25832, all of Germany."
+      }
+    },
     "lfu-bb-wasserhaushalt": {
       "status": "confirmed",
       "docRow": "LfU Brandenburg Wasserhaushalt 1991–2020 (ArcEGMO)",
