@@ -18,6 +18,7 @@ import { scenarioToTokenKey, scenarioTokens } from "@/lib/design/tokens";
 import { TECHNOLOGY_LABEL_DE, VERDICT_LABEL_DE, mapVerdictsFor } from "@/lib/map/verdict-style";
 import { pilotRegionInfo } from "@/lib/pilot-region";
 import { PageShell, regionCrumbs } from "@/components/PageShell";
+import { TableScroll } from "@/components/TableScroll";
 import { CURRENT_METHOD_VERSION } from "@/lib/scoring/method-version";
 import { CITED_OUTCOME_METHODS } from "@/lib/scoring/nature";
 import { DIMENSION_LABEL_DE, columnKey, comparisonColumns, type ComparisonColumn } from "@/lib/scoring/outcome-display";
@@ -45,7 +46,7 @@ function Total({ cell }: { cell: SiteCell }) {
       {cell.kind === "not_applicable" && <NotApplicableBadge reasonDe={null} />}
       {cell.kind === "value" && (
         <>
-          <span style={{ whiteSpace: "nowrap" }}>{cell.valueText}</span>{" "}
+          <span className="outcome-value">{cell.valueText}</span>{" "}
           {cell.confidence && <ConfidenceMark confidence={cell.confidence} compact />}
           {cell.centralText && <span className="sub">{cell.centralText}</span>}
           {cell.deltaText && <span className="sub">{cell.deltaText}</span>}
@@ -244,9 +245,11 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
         <h2 id="classes-heading" style={{ fontSize: "1.1rem", fontWeight: 600 }}>
           {regionKind === "real" ? "Einordnung je Technologie" : "Eignung je Technologie · illustrativ"}
         </h2>
-        <div style={{ overflowX: "auto" }}>
-          <table className="data-table">
-            <caption>Anzahl Zellen je Klasse. Jede Zelle behält ihre eigene Einordnung; es gibt keine Gesamtnote.</caption>
+        <TableScroll labelledBy="classes-heading">
+          <table className="data-table table-pinned">
+            <caption>
+              <span className="table-caption">Anzahl Zellen je Klasse. Jede Zelle behält ihre eigene Einordnung; es gibt keine Gesamtnote.</span>
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Technologie</th>
@@ -273,7 +276,7 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </section>
 
       <section aria-labelledby="flags-heading">
@@ -364,31 +367,35 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
         <h2 id="measured-heading" style={{ fontSize: "1.1rem", fontWeight: 600 }}>
           Messwerte
         </h2>
-        <table className="data-table">
-          <caption>Bodenbedeckung nach der Klasse, die die Zelle überwiegend bedeckt (CLC5 2018).</caption>
-          <thead>
-            <tr>
-              <th scope="col">Bodenbedeckung</th>
-              <th scope="col">Einordnung für PV</th>
-              <th scope="col">Zellen</th>
-              <th scope="col">Fläche</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...landCover.values()]
-              .sort((a, b) => b.cells - a.cells)
-              .map((lc) => (
-                <tr key={lc.label}>
-                  <th scope="row" style={{ fontWeight: 400 }}>
-                    {lc.label}
-                  </th>
-                  <td>{lc.tier}</td>
-                  <td className="tabular-nums">{COUNT.format(lc.cells)}</td>
-                  <td className="tabular-nums">{HA.format(lc.ha)}&nbsp;ha</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+        <TableScroll labelledBy="measured-heading">
+          <table className="data-table">
+            <caption>
+              <span className="table-caption">Bodenbedeckung nach der Klasse, die die Zelle überwiegend bedeckt (CLC5 2018).</span>
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Bodenbedeckung</th>
+                <th scope="col">Einordnung für PV</th>
+                <th scope="col">Zellen</th>
+                <th scope="col">Fläche</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...landCover.values()]
+                .sort((a, b) => b.cells - a.cells)
+                .map((lc) => (
+                  <tr key={lc.label}>
+                    <th scope="row" style={{ fontWeight: 400 }}>
+                      {lc.label}
+                    </th>
+                    <td>{lc.tier}</td>
+                    <td className="tabular-nums">{COUNT.format(lc.cells)}</td>
+                    <td className="tabular-nums">{HA.format(lc.ha)}&nbsp;ha</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </TableScroll>
         <ul style={{ margin: "0.6rem 0 0", paddingLeft: "1.2rem" }}>
           {irradiation.length > 0 && (
             <li>
@@ -424,12 +431,14 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
             Zellen summiert.
           </p>
         ) : (
-          <div style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-labelledby="outcomes-heading">
-            <table className="data-table">
+          <TableScroll labelledBy="outcomes-heading">
+            <table className="data-table table-pinned table-wide">
               <caption>
-                Summen über die Zellen, für die die Methode einen Wert hat (Größen je Hektar), oder Flächenmittel (Zustände
-                wie Versickerung) – darunter jeweils, über wie viele Zellen. Δ gegenüber dem Ist-Zustand nur, wo beide
-                dieselben Zellen umfassen. Konfidenz: ● hoch, ◐ mittel, ○ niedrig; die niedrigste der Zellen zählt.
+                <span className="table-caption">
+                  Summen über die Zellen, für die die Methode einen Wert hat (Größen je Hektar), oder Flächenmittel (Zustände
+                  wie Versickerung) – darunter jeweils, über wie viele Zellen. Δ gegenüber dem Ist-Zustand nur, wo beide
+                  dieselben Zellen umfassen. Konfidenz: ● hoch, ◐ mittel, ○ niedrig; die niedrigste der Zellen zählt.
+                </span>
               </caption>
               <thead>
                 <tr>
@@ -490,7 +499,7 @@ export default async function SitePage({ searchParams }: { searchParams: Promise
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className="muted" style={{ fontSize: "0.85rem" }}>
           Methoden und Spannen: <Link href="/method#ergebnis-methoden">Methode</Link>. Naturkapital wird nur als

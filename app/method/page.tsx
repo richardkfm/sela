@@ -8,6 +8,7 @@ import { RestoreOptionDetails } from "@/components/RestoreOptionDetails";
 import Link from "next/link";
 import { MethodNote } from "@/components/MethodNote";
 import { PageShell } from "@/components/PageShell";
+import { TableScroll } from "@/components/TableScroll";
 import { listCriterionDefinitions, listSources } from "@/lib/db/queries/criteria";
 import { listOutcomeMethods, type OutcomeMethodRow } from "@/lib/db/queries/outcomes";
 import { CURRENT_METHOD_VERSION } from "@/lib/scoring/method-version";
@@ -63,54 +64,56 @@ export default async function MethodPage() {
         </p>
       </div>
 
-      <table style={{ borderCollapse: "collapse", width: "100%", fontSize: "0.9rem" }}>
-        <thead>
-          <tr>
-            <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
-              Kriterium
-            </th>
-            <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
-              Gilt für
-            </th>
-            <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
-              Gewichtung
-            </th>
-            <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
-              Quelle
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {definitions.map((definition) => {
-            const source = sourceById.get(definition.sourceId);
-            return (
-              <tr key={definition.id}>
-                <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)" }}>
-                  <Link href={`/criterion/${definition.id}`}>{definition.nameDe}</Link>
-                  {definition.isHardConstraint && (
-                    <span style={{ color: "var(--text-secondary)" }}> (Ausschlusskriterium)</span>
-                  )}
-                </td>
-                <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)" }}>
-                  {definition.appliesTo.map(appliesToLabel).join(", ")}
-                </td>
-                <td className="tabular-nums" style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)" }}>
-                  {definition.isCategory
-                    ? "Kategorie"
-                    : isMeasuredOnly(definition)
-                      ? "Messwert, nicht verrechnet"
-                      : definition.isHardConstraint && !definition.id.startsWith("fixture_")
-                        ? "Ausschluss"
-                        : definition.weight}
-                </td>
-                <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)" }}>
-                  {source?.dataset ?? definition.sourceId}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <TableScroll label="Kriterien und Gewichtung">
+        <table style={{ borderCollapse: "collapse", width: "100%", fontSize: "0.9rem" }}>
+          <thead>
+            <tr>
+              <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
+                Kriterium
+              </th>
+              <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
+                Gilt für
+              </th>
+              <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
+                Gewichtung
+              </th>
+              <th scope="col" style={{ textAlign: "left", padding: "0.4rem 0.6rem", borderBottom: "2px solid var(--text-secondary)" }}>
+                Quelle
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {definitions.map((definition) => {
+              const source = sourceById.get(definition.sourceId);
+              return (
+                <tr key={definition.id}>
+                  <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)" }}>
+                    <Link href={`/criterion/${definition.id}`}>{definition.nameDe}</Link>
+                    {definition.isHardConstraint && (
+                      <span style={{ color: "var(--text-secondary)" }}> (Ausschlusskriterium)</span>
+                    )}
+                  </td>
+                  <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)" }}>
+                    {definition.appliesTo.map(appliesToLabel).join(", ")}
+                  </td>
+                  <td className="tabular-nums" style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)" }}>
+                    {definition.isCategory
+                      ? "Kategorie"
+                      : isMeasuredOnly(definition)
+                        ? "Messwert, nicht verrechnet"
+                        : definition.isHardConstraint && !definition.id.startsWith("fixture_")
+                          ? "Ausschluss"
+                          : definition.weight}
+                  </td>
+                  <td style={{ padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--surface-1)" }}>
+                    {source?.dataset ?? definition.sourceId}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
 
       <PvRulesSection />
       <AgripvRulesSection />
@@ -244,7 +247,7 @@ function PvRulesSection() {
         </li>
       </ul>
 
-      <div style={{ overflowX: "auto" }}>
+      <TableScroll label="Bodenbedeckung in drei Stufen">
         <table style={{ borderCollapse: "collapse", width: "100%", fontSize: "0.85rem" }}>
           <caption style={{ textAlign: "left", captionSide: "top", fontWeight: 600, padding: "0.5rem 0" }}>
             Bodenbedeckung in drei Stufen (CORINE-Klassen nach CLC5)
@@ -273,7 +276,7 @@ function PvRulesSection() {
             </tbody>
           ))}
         </table>
-      </div>
+      </TableScroll>
     </section>
   );
 }
@@ -459,7 +462,7 @@ function OutcomeMethodSection({ method, stored }: { method: OutcomeMethod; store
             ))}
           </dl>
           {factors.length > 0 && (
-            <div style={{ overflowX: "auto" }}>
+            <TableScroll label={`Faktoren: ${method.nameDe}`}>
               <table style={{ borderCollapse: "collapse", width: "100%", fontSize: "0.85rem", marginTop: "0.5rem" }}>
                 <caption style={{ textAlign: "left", captionSide: "top", color: "var(--text-secondary)" }}>
                   Faktoren mit ihrer veröffentlichten Spanne (bei IPCC-Faktoren das 95-%-Intervall)
@@ -491,7 +494,7 @@ function OutcomeMethodSection({ method, stored }: { method: OutcomeMethod; store
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </details>
       )}

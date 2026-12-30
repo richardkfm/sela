@@ -1040,25 +1040,7 @@ input[type="range"].slider {
   overflow: visible;
 }
 
-/*
- * The table scrolls in here, not the page. `position: relative` is what keeps
- * it so: the .visually-hidden confidence words are absolutely positioned, and
- * without a positioned scroller they escape it and widen the document.
- */
-.scenario-table-scroll {
-  position: relative;
-  overflow-x: auto;
-  container-type: inline-size;
-}
-.scenario-table-scroll:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-  border-radius: 4px;
-}
-/* Separate borders: collapsed ones do not travel with a sticky cell. */
 .scenario-table {
-  border-collapse: separate;
-  border-spacing: 0;
   width: 100%;
   font-size: 0.9rem;
 }
@@ -1068,25 +1050,48 @@ input[type="range"].slider {
   padding: 0 0 0.5rem;
   color: var(--text-secondary);
 }
+.outcome-value {
+  white-space: nowrap;
+}
+
+/* --- Wide tables (components/TableScroll.tsx) ----------------------------- */
+
+/*
+ * The table scrolls in here, not the page. `position: relative` is what keeps
+ * it so: the .visually-hidden confidence words are absolutely positioned, and
+ * without a positioned scroller they escape it and widen the document.
+ */
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+  container-type: inline-size;
+}
+.table-scroll:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 4px;
+}
 /* The caption wraps to the visible width and stays put while the table scrolls. */
-.scenario-table-caption {
+.table-caption {
   display: block;
   position: sticky;
   left: 0;
   max-width: 100cqi;
 }
-.scenario-table-dimension {
+/* Separate borders: collapsed ones do not travel with a sticky cell. */
+.table-pinned {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table-pinned :is(thead tr:first-child > th:first-child, tbody th[scope="row"]) {
   position: sticky;
   left: 0;
   z-index: 1;
   background: var(--ground);
   border-right: 1px solid var(--hairline);
 }
-.outcome-value {
-  white-space: nowrap;
-}
-@media (max-width: 760px) {
-  .scenario-table-dimension {
+@media screen and (max-width: 760px) {
+  .table-pinned :is(thead tr:first-child > th:first-child, tbody th[scope="row"]) {
     width: 8.5rem;
     min-width: 8.5rem;
     max-width: 8.5rem;
@@ -1094,41 +1099,41 @@ input[type="range"].slider {
     overflow-wrap: break-word;
   }
 }
-/* On paper nothing scrolls: the whole table, every scenario, on the page. */
+/* On paper nothing scrolls: the whole table, every column, on the page. */
 @media print {
-  .scenario-table-scroll {
+  .table-scroll {
     overflow: visible;
     container-type: normal;
   }
-  .scenario-table {
-    font-size: 7.5pt;
+  .table-caption {
+    position: static;
+    max-width: none;
+  }
+  .table-pinned :is(thead tr:first-child > th:first-child, tbody th[scope="row"]) {
+    position: static;
+    min-width: 5.5rem;
+    background: none;
+    border-right: 0;
   }
   /* Up to ten columns (five restore options) have to share a portrait page. */
-  .scenario-table th,
-  .scenario-table td {
+  .table-wide :is(th, td) {
     padding: 0.2rem 0.25rem !important;
     font-size: 7.5pt !important;
     hyphens: auto;
     hyphenate-limit-chars: 9 4 4;
   }
-  .scenario-table :is(th, td) span {
+  .table-wide caption {
+    font-size: 7.5pt;
+  }
+  .table-wide :is(th, td) span {
     font-size: 7pt !important;
   }
-  .scenario-table :is(th, td) .outcome-value {
+  .table-wide :is(th, td) .outcome-value {
     font-size: inherit !important;
-  }
-  .scenario-table-caption,
-  .scenario-table-dimension {
-    position: static;
-    max-width: none;
-  }
-  .scenario-table-dimension {
-    width: auto;
-    min-width: 5.5rem;
-    background: none;
-    border-right: 0;
-  }
-  .outcome-value {
     white-space: normal;
+  }
+  /* A cell spanning every row would otherwise tie the whole table to one page. */
+  .table-wide:has(td[rowspan]) tr {
+    break-inside: auto;
   }
 }

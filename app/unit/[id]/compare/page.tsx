@@ -15,6 +15,7 @@ import { NotModelledBadge } from "@/components/NotModelledBadge";
 import { PrintButton } from "@/components/PrintButton";
 import { PrintFooter } from "@/components/PrintFooter";
 import { SourceAttribution } from "@/components/SourceAttribution";
+import { TableScroll } from "@/components/TableScroll";
 import { listCriterionDefinitions, listSources } from "@/lib/db/queries/criteria";
 import { getSpatialUnitById } from "@/lib/db/queries/spatial-units";
 import { listHabitatOverlapsForUnits, regionHasHabitatData } from "@/lib/db/queries/habitat";
@@ -228,17 +229,17 @@ export default async function CompareScenariosPage({ params }: { params: Promise
 
       {/* Every scenario stays in one table (CLAUDE.md §4.2); where it is wider
           than the page it scrolls in here, with the dimension column pinned. */}
-      <div className="scenario-table-scroll" role="region" aria-label="Szenarienvergleich als Tabelle" tabIndex={0}>
-        <table className="scenario-table">
+      <TableScroll label="Szenarienvergleich als Tabelle">
+        <table className="scenario-table table-pinned table-wide">
           <caption>
-            <span className="scenario-table-caption">
+            <span className="table-caption">
               Alle Werte gegenüber dem Ist-Zustand (Δ). Konfidenz: ● hoch, ◐ mittel, ○ niedrig. Ein Bereich wird
               als Bereich gezeigt; was er bedeutet, steht bei der <Link href="/method#ergebnis-methoden">Methode</Link>.
             </span>
           </caption>
           <thead>
             <tr>
-              <th scope="col" rowSpan={grouped ? 2 : 1} className="scenario-table-dimension" style={headStyle}>
+              <th scope="col" rowSpan={grouped ? 2 : 1} style={headStyle}>
                 Dimension
               </th>
               {SCENARIOS.map((scenario) =>
@@ -269,7 +270,7 @@ export default async function CompareScenariosPage({ params }: { params: Promise
           <tbody>
             {lines.map((line, lineIndex) => (
               <tr key={`${line.dimension}/${line.metric}`}>
-                <th scope="row" className="scenario-table-dimension" style={{ ...CELL_STYLE, textAlign: "left", fontWeight: 600 }}>
+                <th scope="row" style={{ ...CELL_STYLE, textAlign: "left", fontWeight: 600 }}>
                   {line.metricLabelDe ? (
                     <>
                       <span style={{ display: "block", fontSize: "0.8rem", fontWeight: 400, color: "var(--text-secondary)" }}>
@@ -301,7 +302,7 @@ export default async function CompareScenariosPage({ params }: { params: Promise
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {hasHabitatData && (
         <p style={{ margin: 0, fontSize: "0.9rem" }}>

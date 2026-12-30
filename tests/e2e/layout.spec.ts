@@ -84,3 +84,46 @@ test("the printed comparison shows every scenario", async ({ page, request, base
   // Nothing around the table cuts it off.
   expect(await table.evaluate((el) => getComputedStyle(el.parentElement!).overflowX)).toBe("visible");
 });
+
+// Every other page with tables, at phone width.
+test.describe("pages with tables on a phone", () => {
+  test.use({ viewport: PHONE });
+
+  const cellIds = async (request: import("@playwright/test").APIRequestContext, baseURL: string, count: number) => {
+    const { features } = await (await request.get(`${baseURL}/api/units?pilotRegion=fixture-region`)).json();
+    return features.slice(0, count).map((f: { id: string }) => f.id).join(",");
+  };
+
+  for (const { name, path, tables } of [
+    { name: "cells side by side", path: (ids: string) => `/compare?ids=${ids}&scenario=develop_pv`, tables: 1 },
+    { name: "site of several cells", path: (ids: string) => `/site?ids=${ids}`, tables: 2 },
+    { name: "method", path: () => "/method", tables: 2 },
+  ]) {
+    test(`${name}: tables scroll in their own region, never the page`, async ({ page, request, baseURL }) => {
+      await page.goto(path(await cellIds(request, baseURL!, 4)));
+      const scrollers = page.locator(".table-scroll");
+      expect(await scrollers.count()).toBeGreaterThanOrEqual(tables);
+      await expect(page.locator("table")).toHaveCount(await scrollers.count());
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+
+      // Real cells carry screen-reader confidence words in every column, which the
+      // fixture has not; they once escaped the scroller and widened the page.
+      await page.evaluate(() => {
+        for (const table of document.querySelectorAll("table")) {
+          table.style.minWidth = "1200px";
+          const words = document.createElement("span");
+          words.className = "visually-hidden";
+          words.textContent = "Konfidenz: hoch";
+          table.querySelector("tr")!.lastElementChild!.append(words);
+        }
+      });
+      expect(await pageOverflow(page), "with wide tables and hidden words").toBeLessThanOrEqual(0);
+      for (const scroller of await scrollers.all()) {
+        await expect(scroller).toHaveRole("region");
+        await expect(scroller).toHaveAccessibleName(/\S/);
+        await scroller.focus();
+        await expect(scroller).toBeFocused();
+      }
+    });
+  }
+});
