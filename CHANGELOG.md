@@ -25,6 +25,21 @@ Breaking changes to public interfaces, scoring semantics, or data contracts are 
 
 ## [Unreleased]
 
+### Fixed — Comparison pages on a phone and on paper (2026-12-30)
+
+- **No sideways page scroll** (`app/unit/[id]/compare/page.tsx`, `app/globals.css`): the comparison
+  table scrolls inside its own labelled, keyboard-focusable region, with the *Dimension* column pinned
+  and the caption wrapped to the visible width. The cause was the screen-reader confidence words,
+  which escaped the old scroll wrapper and widened the document.
+- **Bar labels in full:** the energy bars' label column is as wide as its longest label
+  ("Freiflächen-Photovoltaik") at a fixed text size; only the bars scale with the page.
+- **Print:** every scenario column fits on the page in portrait; the last ones used to be cut off.
+- **The same for `/compare`, `/site` and `/method`:** their tables share the scroll region through
+  `components/TableScroll.tsx` (`/method`'s weights and `/site`'s land cover had none). The first column
+  is pinned where cells, classes or scenarios are compared. In print, `/compare` shows every cell and
+  `/site` every scenario.
+- No value, wording or method changed. **Tests:** `tests/e2e/layout.spec.ts`.
+
 ### Added — Decision memo: peat, habitat and water for Sachsen (2026-12-22, proposed)
 
 - `docs/domain/decision-memo-sachsen-nature.md` asks the owner for eight decisions (S1–S8) that would

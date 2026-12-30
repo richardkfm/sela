@@ -17,6 +17,7 @@ import { scenarioToTokenKey, scenarioTokens } from "@/lib/design/tokens";
 import { TECHNOLOGY_LABEL_DE, VERDICT_LABEL_DE } from "@/lib/map/verdict-style";
 import { pilotRegionInfo } from "@/lib/pilot-region";
 import { PageShell, regionCrumbs } from "@/components/PageShell";
+import { TableScroll } from "@/components/TableScroll";
 import { formatCriterionValue } from "@/lib/scoring/format-value";
 import { CURRENT_METHOD_VERSION } from "@/lib/scoring/method-version";
 import { CITED_OUTCOME_METHODS } from "@/lib/scoring/nature";
@@ -38,7 +39,7 @@ function Outcome({ cell }: { cell: OutcomeCell }) {
   if (cell.kind === "not_applicable") return <NotApplicableBadge reasonDe={cell.reasonDe} />;
   return (
     <>
-      <span style={{ whiteSpace: "nowrap" }}>{cell.valueText}</span> <ConfidenceMark confidence={cell.confidence} compact />
+      <span className="outcome-value">{cell.valueText}</span> <ConfidenceMark confidence={cell.confidence} compact />
       {cell.centralText && <span className="sub">{cell.centralText}</span>}
       {cell.deltaText && <span className="sub">{cell.deltaText}</span>}
     </>
@@ -167,11 +168,13 @@ export default async function CompareCellsPage({ searchParams }: { searchParams:
         </ul>
       </nav>
 
-      <div style={{ overflowX: "auto" }}>
-        <table className="data-table">
+      <TableScroll label="Zellenvergleich als Tabelle">
+        <table className="data-table table-pinned table-wide">
           <caption>
-            Szenario „{scenarioLabel}“; Δ gegenüber dem Ist-Zustand derselben Zelle. Konfidenz: ● hoch, ◐ mittel, ○ niedrig.
-            Ein Bereich wird als Bereich gezeigt.
+            <span className="table-caption">
+              Szenario „{scenarioLabel}“; Δ gegenüber dem Ist-Zustand derselben Zelle. Konfidenz: ● hoch, ◐ mittel, ○ niedrig.
+              Ein Bereich wird als Bereich gezeigt.
+            </span>
           </caption>
           <thead>
             <tr>
@@ -308,7 +311,7 @@ export default async function CompareCellsPage({ searchParams }: { searchParams:
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className="muted" style={{ fontSize: "0.85rem" }}>
         Methoden und Spannen: <Link href="/method#ergebnis-methoden">Methode</Link>. Naturkapital wird nur als Kategorie
         gezeigt (Biotopkataster); Flächennutzung und regionaler Nutzen sind noch nicht modelliert.

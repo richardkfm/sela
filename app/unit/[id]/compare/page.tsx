@@ -7,6 +7,7 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import { ConfidenceMark } from "@/components/ConfidenceMark";
 import { MethodNote } from "@/components/MethodNote";
 import { NotApplicableBadge } from "@/components/NotApplicableBadge";
@@ -14,6 +15,7 @@ import { NotModelledBadge } from "@/components/NotModelledBadge";
 import { PrintButton } from "@/components/PrintButton";
 import { PrintFooter } from "@/components/PrintFooter";
 import { SourceAttribution } from "@/components/SourceAttribution";
+import { TableScroll } from "@/components/TableScroll";
 import { listCriterionDefinitions, listSources } from "@/lib/db/queries/criteria";
 import { getSpatialUnitById } from "@/lib/db/queries/spatial-units";
 import { listHabitatOverlapsForUnits, regionHasHabitatData } from "@/lib/db/queries/habitat";
@@ -51,7 +53,7 @@ function Cell({ cell }: { cell: OutcomeCell | undefined }) {
   if (cell.kind === "not_applicable") return <NotApplicableBadge reasonDe={cell.reasonDe} />;
   return (
     <>
-      <span style={{ whiteSpace: "nowrap" }}>{cell.valueText}</span> <ConfidenceMark confidence={cell.confidence} compact />
+      <span className="outcome-value">{cell.valueText}</span> <ConfidenceMark confidence={cell.confidence} compact />
       {cell.centralText && (
         <span style={{ display: "block", fontSize: "0.8rem", color: "var(--text-secondary)" }}>{cell.centralText}</span>
       )}
@@ -142,55 +144,56 @@ export default async function CompareScenariosPage({ params }: { params: Promise
           doesn't already say in text. Each bar carries its scenario's
           secondary encoding pattern, not colour alone (design-language.md
           §4.3 obligation 1) — this is exactly the fill the greyscale test
-          (tests/e2e/greyscale.spec.ts) checks. */}
+          (tests/e2e/greyscale.spec.ts) checks. Labels are text in their own
+          column, as wide as the longest one, and only the bars scale with the
+          page, so a label is never covered by its bar nor shrunk on a phone. */}
       {energyRows.length > 0 && (
-      <svg aria-hidden viewBox="0 0 480 140" style={{ width: "100%", maxWidth: "32rem", height: "auto" }}>
-        <defs>
-          <pattern id="pat-hatch-45" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeWidth="2.5" strokeOpacity="0.6" />
-          </pattern>
-          <pattern id="pat-hatch-135" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(135)">
-            <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeWidth="2.5" strokeOpacity="0.6" />
-          </pattern>
-          <pattern id="pat-crosshatch-45" width="7" height="7" patternUnits="userSpaceOnUse">
-            <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeWidth="2" strokeOpacity="0.6" transform="rotate(45 3.5 3.5)" />
-            <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeWidth="2" strokeOpacity="0.6" transform="rotate(135 3.5 3.5)" />
-          </pattern>
-          <pattern id="pat-stipple" width="6" height="6" patternUnits="userSpaceOnUse">
-            <circle cx="1.2" cy="1.2" r="1.1" fill="white" fillOpacity="0.65" />
-          </pattern>
-        </defs>
-        {SCENARIOS.map((scenario, i) => {
+      <div aria-hidden className="scenario-bars">
+        <svg width="0" height="0" style={{ position: "absolute" }}>
+          <defs>
+            <pattern id="pat-hatch-45" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeWidth="2.5" strokeOpacity="0.6" />
+            </pattern>
+            <pattern id="pat-hatch-135" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(135)">
+              <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeWidth="2.5" strokeOpacity="0.6" />
+            </pattern>
+            <pattern id="pat-crosshatch-45" width="7" height="7" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeWidth="2" strokeOpacity="0.6" transform="rotate(45 3.5 3.5)" />
+              <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeWidth="2" strokeOpacity="0.6" transform="rotate(135 3.5 3.5)" />
+            </pattern>
+            <pattern id="pat-stipple" width="6" height="6" patternUnits="userSpaceOnUse">
+              <circle cx="1.2" cy="1.2" r="1.1" fill="white" fillOpacity="0.65" />
+            </pattern>
+          </defs>
+        </svg>
+        {SCENARIOS.map((scenario) => {
           const value = energyByScenario.get(scenario) ?? 0;
-          const barWidth = Math.max((value / energyMax) * 380, 1);
+          const percent = (v: number) => `${(v / energyMax) * 100}%`;
+          // No output is a one-pixel stub on the baseline, not a missing row.
+          const barWidth = value > 0 ? percent(value) : 1;
           const tokenKey = SCENARIO_TOKEN_KEY[scenario];
           const token = scenarioTokens[tokenKey];
-          const y = i * 22 + 6;
+          const range = energyRangeByScenario.get(scenario);
           return (
-            <g key={scenario}>
-              <text x="0" y={y + 12} fontSize="11" fill="currentColor">
-                {token.labelDe}
-              </text>
-              <rect x="90" y={y} width={barWidth} height="14" fill={`var(${scenarioTokenCssVar[tokenKey]})`} />
-              {token.secondaryEncoding !== "none" && token.secondaryEncoding !== "solid" && (
-                <rect x="90" y={y} width={barWidth} height="14" fill={`url(#pat-${token.secondaryEncoding})`} />
-              )}
-              {energyRangeByScenario.has(scenario) && (() => {
-                const [low, high] = energyRangeByScenario.get(scenario)!;
-                const x1 = 90 + (low / energyMax) * 380;
-                const x2 = 90 + (high / energyMax) * 380;
-                return (
+            <Fragment key={scenario}>
+              <span className="scenario-bars-label">{token.labelDe}</span>
+              <svg className="scenario-bars-bar">
+                <rect width={barWidth} height="14" fill={`var(${scenarioTokenCssVar[tokenKey]})`} />
+                {token.secondaryEncoding !== "none" && token.secondaryEncoding !== "solid" && (
+                  <rect width={barWidth} height="14" fill={`url(#pat-${token.secondaryEncoding})`} />
+                )}
+                {range && (
                   <g stroke="currentColor" strokeWidth="1.5">
-                    <line x1={x1} y1={y + 7} x2={x2} y2={y + 7} />
-                    <line x1={x1} y1={y + 2} x2={x1} y2={y + 12} />
-                    <line x1={x2} y1={y + 2} x2={x2} y2={y + 12} />
+                    <line x1={percent(range[0])} y1="7" x2={percent(range[1])} y2="7" />
+                    <line x1={percent(range[0])} y1="2" x2={percent(range[0])} y2="12" />
+                    <line x1={percent(range[1])} y1="2" x2={percent(range[1])} y2="12" />
                   </g>
-                );
-              })()}
-            </g>
+                )}
+              </svg>
+            </Fragment>
           );
         })}
-      </svg>
+      </div>
       )}
 
       {/* Pattern legend — decodes the chart's (and every fill elsewhere in
@@ -224,11 +227,15 @@ export default async function CompareScenariosPage({ params }: { params: Promise
         })}
       </div>
 
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", width: "100%", fontSize: "0.9rem" }}>
-          <caption style={{ textAlign: "left", captionSide: "top", padding: "0 0 0.5rem", color: "var(--text-secondary)" }}>
-            Alle Werte gegenüber dem Ist-Zustand (Δ). Konfidenz: ● hoch, ◐ mittel, ○ niedrig. Ein Bereich wird
-            als Bereich gezeigt; was er bedeutet, steht bei der <Link href="/method#ergebnis-methoden">Methode</Link>.
+      {/* Every scenario stays in one table (CLAUDE.md §4.2); where it is wider
+          than the page it scrolls in here, with the dimension column pinned. */}
+      <TableScroll label="Szenarienvergleich als Tabelle">
+        <table className="scenario-table table-pinned table-wide">
+          <caption>
+            <span className="table-caption">
+              Alle Werte gegenüber dem Ist-Zustand (Δ). Konfidenz: ● hoch, ◐ mittel, ○ niedrig. Ein Bereich wird
+              als Bereich gezeigt; was er bedeutet, steht bei der <Link href="/method#ergebnis-methoden">Methode</Link>.
+            </span>
           </caption>
           <thead>
             <tr>
@@ -295,7 +302,7 @@ export default async function CompareScenariosPage({ params }: { params: Promise
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       {hasHabitatData && (
         <p style={{ margin: 0, fontSize: "0.9rem" }}>

@@ -1016,3 +1016,124 @@ input[type="range"].slider {
     border-bottom: 1px solid #000;
   }
 }
+
+/* --- Scenario comparison (app/unit/[id]/compare) ------------------------- */
+
+/* Energy bars: the label column fits its longest label; only the bars flex. */
+.scenario-bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+  max-width: 32rem;
+}
+.scenario-bars-label {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.scenario-bars-bar {
+  display: block;
+  width: 100%;
+  height: 14px;
+  overflow: visible;
+}
+
+.scenario-table {
+  width: 100%;
+  font-size: 0.9rem;
+}
+.scenario-table caption {
+  text-align: left;
+  caption-side: top;
+  padding: 0 0 0.5rem;
+  color: var(--text-secondary);
+}
+.outcome-value {
+  white-space: nowrap;
+}
+
+/* --- Wide tables (components/TableScroll.tsx) ----------------------------- */
+
+/*
+ * The table scrolls in here, not the page. `position: relative` is what keeps
+ * it so: the .visually-hidden confidence words are absolutely positioned, and
+ * without a positioned scroller they escape it and widen the document.
+ */
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+  container-type: inline-size;
+}
+.table-scroll:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 4px;
+}
+/* The caption wraps to the visible width and stays put while the table scrolls. */
+.table-caption {
+  display: block;
+  position: sticky;
+  left: 0;
+  max-width: 100cqi;
+}
+/* Separate borders: collapsed ones do not travel with a sticky cell. */
+.table-pinned {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table-pinned :is(thead tr:first-child > th:first-child, tbody th[scope="row"]) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--ground);
+  border-right: 1px solid var(--hairline);
+}
+@media screen and (max-width: 760px) {
+  .table-pinned :is(thead tr:first-child > th:first-child, tbody th[scope="row"]) {
+    width: 8.5rem;
+    min-width: 8.5rem;
+    max-width: 8.5rem;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+}
+/* On paper nothing scrolls: the whole table, every column, on the page. */
+@media print {
+  .table-scroll {
+    overflow: visible;
+    container-type: normal;
+  }
+  .table-caption {
+    position: static;
+    max-width: none;
+  }
+  .table-pinned :is(thead tr:first-child > th:first-child, tbody th[scope="row"]) {
+    position: static;
+    min-width: 5.5rem;
+    background: none;
+    border-right: 0;
+  }
+  /* Up to ten columns (five restore options) have to share a portrait page. */
+  .table-wide :is(th, td) {
+    padding: 0.2rem 0.25rem !important;
+    font-size: 7.5pt !important;
+    hyphens: auto;
+    hyphenate-limit-chars: 9 4 4;
+  }
+  .table-wide caption {
+    font-size: 7.5pt;
+  }
+  .table-wide :is(th, td) span {
+    font-size: 7pt !important;
+  }
+  .table-wide :is(th, td) .outcome-value {
+    font-size: inherit !important;
+    white-space: normal;
+  }
+  /* A cell spanning every row would otherwise tie the whole table to one page. */
+  .table-wide:has(td[rowspan]) tr {
+    break-inside: auto;
+  }
+}
